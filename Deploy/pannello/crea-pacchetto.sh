@@ -7,8 +7,8 @@
 set -euo pipefail
 QUI="$(dirname "$(readlink -f "$0")")"
 REPO="$(readlink -f "$QUI/../..")"
-TASSELLI="${1:?indica la cartella dei tasselli (con mappe.json)}"
-OUT="${2:-$REPO/../pacchetto-pannello}"
+TASSELLI="$(readlink -m "${1:?indica la cartella dei tasselli (con mappe.json)}")"
+OUT="$(readlink -m "${2:-$REPO/../pacchetto-pannello}")"
 [ -f "$TASSELLI/mappe.json" ] || { echo "In $TASSELLI manca mappe.json: genera prima i tasselli."; exit 1; }
 
 ST=$(mktemp -d); trap 'rm -rf "$ST"' EXIT

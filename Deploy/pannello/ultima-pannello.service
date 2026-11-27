@@ -1,0 +1,23 @@
+[Unit]
+Description=Ultima Adventures - pannello di amministrazione (avvia il server di gioco a richiesta)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ultima
+Group=ultima
+WorkingDirectory=/opt/ultima-adventures/pannello
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m pannello --config /opt/ultima-adventures/pannello/config.json
+# all'arresto il pannello salva e spegne il gioco (se acceso) e lo riaccende al riavvio del pannello
+KillMode=mixed
+TimeoutStopSec=200
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

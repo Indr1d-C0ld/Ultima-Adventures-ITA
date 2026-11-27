@@ -33,14 +33,14 @@ namespace Server.Misc
 		public static bool EnableLagConsoleDiagnostics()
 		{
 			// Set true to show live [Lag] diagnostics in the server console.
-			return false;
+			return PannelloConfig.Bool( "EnableLagConsoleDiagnostics", false ); // regolabile dal pannello
 		}
 
 		public static string ServerName()
 		{
 			// THE NAME OF YOUR SERVER
 			// DON'T MAKE THE NAME LONGER THAN THE CHARACTERS BELOW OR IT GETS CUT OFF
-			return "Ultima Adventures";
+			return PannelloConfig.Str( "ServerName", "Ultima Adventures" ); // regolabile dal pannello
 		}
 
 		public static string FilesPath()
@@ -60,17 +60,17 @@ namespace Server.Misc
 			// THIS IS RECOMMENDED FOR SINGLE PLAYER GAMES...WHERE YOU PERHAPS SET THE ServerSaveMinutes TO A REALLY HIGH VALUE TO AVOID INTERFERENCE
 			// IF YOU PLAY THIS GAME ON A PORTABLE USB DRIVE, SERVER SAVE TIMES CAN BE UP TO 60 SECONDS SO TURNING OFF THE AUTO SAVE
 			// AND USING THIS OPTION CAN AVOID THE SUDDEN WAIT TIMES FOR SAVES IN THOSE SCENARIOS AS THE PLAYER CAN CHOOSE WHEN TO DO IT
-			return false;
+			return PannelloConfig.Bool( "AllowSaveFunction", false ); // regolabile dal pannello
 		}
 
 		public static bool ClientVersion()
 		{
-			return true;
+			return PannelloConfig.Bool( "ClientVersion", true ); // regolabile dal pannello
 		}
 
 		public static double ServerSaveMinutes() // HOW MANY MINUTES BETWEEN AUTOMATIC SERVER SAVES
 		{
-			return 20.0;
+			return PannelloConfig.Double( "ServerSaveMinutes", 20.0 ); // regolabile dal pannello
 		}
 
 		private static double m_HarvestRespawnMinutes = 120.0; // GLOBAL GATHERING RESOURCE RESPAWN TIME INSIDE GUARDED/TOWN/VILLAGE REGIONS; 0 USES DEFINITION/REGION SETTINGS
@@ -83,7 +83,7 @@ namespace Server.Misc
 		public static bool SaveOnCharacterLogout()
 		{
 			// THIS IS HELPFUL IN SINGLE PLAYER MODE, WHERE THE GAME WILL SAVE AS SOON AS YOU LOG OUT YOUR CHARACTER
-			return false;
+			return PannelloConfig.Bool( "SaveOnCharacterLogout", false ); // regolabile dal pannello
 		}
 
 		public static bool PersistentBlackjack()
@@ -91,12 +91,12 @@ namespace Server.Misc
 			// IF YOU HAVE CUSTOM SETTINGS FOR YOUR BLACKJACK TABLES
 			// THEN SETTING THIS TO true WILL KEEP YOUR TABLES IN PLACE
 			// EVEN AFTER YOU DO A [buildworld COMMAND
-			return true;
+			return PannelloConfig.Bool( "PersistentBlackjack", true ); // regolabile dal pannello
 		}
 
 		public static bool OpenBasements()
 		{
-			return true;
+			return PannelloConfig.Bool( "OpenBasements", true ); // regolabile dal pannello
 		}
 
 		public static int FloorTrapTrigger()
@@ -105,14 +105,14 @@ namespace Server.Misc
 			// CHANCE THAT A PLAYER WALKING OVER ONE AUTOMATICALLY *AVOIDS* IT
 			// (see HiddenTrap.CheckTrapAvoidance): 0 = TRAPS ALWAYS GET A CHANCE TO
 			// TRIGGER, 100 = THEY NEVER TRIGGER.
-			return 35;
+			return PannelloConfig.Int( "FloorTrapTrigger", 35 ); // regolabile dal pannello
 		}
 
 		public static int GetUnidentifiedChance()
 		{
 			// CHANCE THAT ITEMS ARE UNIDENTIFIED
 			// IF YOU SET THIS VERY LOW, THEN ITEM IDENTIFICATION STARTS TO BECOME A USELESS SKILL
-			return 40;
+			return PannelloConfig.Int( "GetUnidentifiedChance", 40 ); // regolabile dal pannello
 		}
 
 		public static bool NoMacroing()
@@ -120,17 +120,17 @@ namespace Server.Misc
 			// SOME SKILLS ARE MEANT TO BE WORKED ACTIVELY BY THE PLAYER
 			// THIS SETS THE TONE FOR GAME DIFFICULTY AND CHARACTER DEVELOPMENT
 			// SETTING THE BELOW TO FALSE WILL IGNORE THIS FEATURE OF THE GAME
-			return false;
+			return PannelloConfig.Bool( "NoMacroing", false ); // regolabile dal pannello
 		}
 
 		public static int GetTimeBetweenQuests()
 		{
-			return 1; // MINUTES
+			return PannelloConfig.Int( "GetTimeBetweenQuests", 1 ); // regolabile dal pannello // MINUTES
 		}
 
 		public static int GetTimeBetweenArtifactQuests()
 		{
-			return 2880; // MINUTES
+			return PannelloConfig.Int( "GetTimeBetweenArtifactQuests", 2880 ); // regolabile dal pannello // MINUTES
 		}
 
 		public static int GetGoldCutRate() 
@@ -192,61 +192,61 @@ namespace Server.Misc
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN THE LAND OF SOSARIA (TRAMMEL)
                 public static bool CursedVariantsInSosaria()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInSosaria", false ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN THE LAND OF LODORIA (FELUCCA)
                 public static bool CursedVariantsInLodoria()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInLodoria", false ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN DARKMOOR (ILSHENAR)
                 public static bool CursedVariantsInDarkMoor()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInDarkMoor", false ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR ON THE SERPENT ISLAND (MALAS)
                 public static bool CursedVariantsInSerpentIsland()
                 {
-                        return true;
+                        return PannelloConfig.Bool( "CursedVariantsInSerpentIsland", true ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN THE ISLES OF DREAD (TOKUNO)
                 public static bool CursedVariantsInIslesOfDread()
                 {
-                        return true;
+                        return PannelloConfig.Bool( "CursedVariantsInIslesOfDread", true ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN THE SAVAGED EMPIRE (TERMUR)
                 public static bool CursedVariantsInSavagedEmpire()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInSavagedEmpire", false ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN THE MIDLANDS (CUSTOM MAP)
                 public static bool CursedVariantsInMidlands()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInMidlands", false ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN THE UNDERWORLD (CUSTOM MAP)
                 public static bool CursedVariantsInUnderworld()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInUnderworld", false ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR ON GAIA (CUSTOM MAP)
                 public static bool CursedVariantsInGaia()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInGaia", false ); // regolabile dal pannello
                 }
 
                 // CONTROLS WHETHER CURSED CREATURE VARIANTS CAN APPEAR IN ASZUNA (CUSTOM MAP)
                 public static bool CursedVariantsInAszuna()
                 {
-                        return false;
+                        return PannelloConfig.Bool( "CursedVariantsInAszuna", false ); // regolabile dal pannello
                 }
 
                 public static bool CursedVariantFacetEnabled( Map map, Point3D location )
@@ -330,7 +330,7 @@ namespace Server.Misc
 			// IF TRUE, ALL CREATURES WILL HAVE SOME FORM OF DETECT HIDDEN SKILL
 			// THAT IS BASED ON THEIR CREATURE LEVEL. THIS MAKES THE STEALTHY
 			// THIEVES HAVE MORE OF A CHALLENGE WHEN THEY ARE TOMB RAIDING
-			return true;
+			return PannelloConfig.Bool( "CreaturesDetectHidden", true ); // regolabile dal pannello
 		}
 
 		public static bool NoMountsInCertainRegions()
@@ -339,7 +339,7 @@ namespace Server.Misc
 			// THEY WILL REMOUNT THEM WHEN THEY LEAVE THESE AREAS
 			// SET TO false IF YOU DO NOT WANT TO LIMIT WHERE THEY TAKE MOUNTS
 			// KEEP IN MIND THAT HAVING NO MOUNTS IN DUNGEONS DOES INCREASE THE DIFFICULTY
-			return true;
+			return PannelloConfig.Bool( "NoMountsInCertainRegions", true ); // regolabile dal pannello
 		}
 
 		public static bool AllowAlienChoice()
@@ -351,166 +351,166 @@ namespace Server.Misc
 			// 3X RESURRECTION FEES
 			// SUFFER DOUBLE STAT/FAME/KARMA/SKILL LOSS ON DEATH WITH NO TRIBUTE
 			// SUFFER NORMAL STAT/FAME/KARMA/SKILL LOSS ON DEATH WITH TRIBUTE
-			return false;
+			return PannelloConfig.Bool( "AllowAlienChoice", false ); // regolabile dal pannello
 		}
 
                 public static bool AnnounceTrapSaves()
                 {
                         // IF SET TO TRUE, THEN CHARACTERS WILL HAVE AN ANNOUNCEMENT WHEN THEY MAKE A SAVING THROW
                         // AGAINST A PARTICULAR HIDDEN FLOOR TRAP. OTHERWISE, THEY WILL NEVER KNOW THEY AVOIDED IT.
-                        return true;
+                        return PannelloConfig.Bool( "AnnounceTrapSaves", true ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyDefault()
                 {
                         // BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR HIDDEN CHESTS WHEN NO SPECIFIC SETTING IS FOUND
-                        return 1.25;
+                        return PannelloConfig.Double( "HiddenChestDifficultyDefault", 1.25 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultySosaria()
                 {
-                        return 1.25;
+                        return PannelloConfig.Double( "HiddenChestDifficultySosaria", 1.25 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyMoonOfLuna()
                 {
-                        return 1.30;
+                        return PannelloConfig.Double( "HiddenChestDifficultyMoonOfLuna", 1.30 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyAmbrosia()
                 {
-                        return 1.35;
+                        return PannelloConfig.Double( "HiddenChestDifficultyAmbrosia", 1.35 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyUmberVeil()
                 {
-                        return 1.30;
+                        return PannelloConfig.Double( "HiddenChestDifficultyUmberVeil", 1.30 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyBottleWorldOfKuldar()
                 {
-                        return 1.40;
+                        return PannelloConfig.Double( "HiddenChestDifficultyBottleWorldOfKuldar", 1.40 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyLodoria()
                 {
-                        return 1.40;
+                        return PannelloConfig.Double( "HiddenChestDifficultyLodoria", 1.40 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyDarkMoor()
                 {
-                        return 1.45;
+                        return PannelloConfig.Double( "HiddenChestDifficultyDarkMoor", 1.45 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultySerpentIsland()
                 {
-                        return 1.40;
+                        return PannelloConfig.Double( "HiddenChestDifficultySerpentIsland", 1.40 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyIslesOfDread()
                 {
-                        return 1.35;
+                        return PannelloConfig.Double( "HiddenChestDifficultyIslesOfDread", 1.35 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultySavagedEmpire()
                 {
-                        return 1.40;
+                        return PannelloConfig.Double( "HiddenChestDifficultySavagedEmpire", 1.40 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyUnderworld()
                 {
-                        return 1.50;
+                        return PannelloConfig.Double( "HiddenChestDifficultyUnderworld", 1.50 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyMidlands()
                 {
-                        return 1.40;
+                        return PannelloConfig.Double( "HiddenChestDifficultyMidlands", 1.40 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyGaia()
                 {
-                        return 1.30;
+                        return PannelloConfig.Double( "HiddenChestDifficultyGaia", 1.30 ); // regolabile dal pannello
                 }
 
                 public static double HiddenChestDifficultyAszuna()
                 {
-                        return 1.35;
+                        return PannelloConfig.Double( "HiddenChestDifficultyAszuna", 1.35 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyDefault()
                 {
                         // BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR SPAWNER CHESTS WHEN NO SPECIFIC SETTING IS FOUND
-                        return 1.20;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyDefault", 1.20 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultySosaria()
                 {
-                        return 1.20;
+                        return PannelloConfig.Double( "SpawnedChestDifficultySosaria", 1.20 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyMoonOfLuna()
                 {
-                        return 1.25;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyMoonOfLuna", 1.25 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyAmbrosia()
                 {
-                        return 1.25;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyAmbrosia", 1.25 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyUmberVeil()
                 {
-                        return 1.25;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyUmberVeil", 1.25 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyBottleWorldOfKuldar()
                 {
-                        return 1.30;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyBottleWorldOfKuldar", 1.30 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyLodoria()
                 {
-                        return 1.35;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyLodoria", 1.35 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyDarkMoor()
                 {
-                        return 1.40;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyDarkMoor", 1.40 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultySerpentIsland()
                 {
-                        return 1.30;
+                        return PannelloConfig.Double( "SpawnedChestDifficultySerpentIsland", 1.30 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyIslesOfDread()
                 {
-                        return 1.25;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyIslesOfDread", 1.25 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultySavagedEmpire()
                 {
-                        return 1.35;
+                        return PannelloConfig.Double( "SpawnedChestDifficultySavagedEmpire", 1.35 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyUnderworld()
                 {
-                        return 1.45;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyUnderworld", 1.45 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyMidlands()
                 {
-                        return 1.35;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyMidlands", 1.35 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyGaia()
                 {
-                        return 1.25;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyGaia", 1.25 ); // regolabile dal pannello
                 }
 
                 public static double SpawnedChestDifficultyAszuna()
                 {
-                        return 1.30;
+                        return PannelloConfig.Double( "SpawnedChestDifficultyAszuna", 1.30 ); // regolabile dal pannello
                 }
 
                 private static bool WorldEquals( string world, string match )
@@ -656,45 +656,45 @@ namespace Server.Misc
                         // IF SET TO TRUE, THEN CHARACTERS HAVE TO PUT UNIDENTIFIED ITEMS IN THEIR PACK TO IDENTIFY THEM
                         // IF SET TO FALSE, THEN CHARACTERS CAN IDENITIFY ITEMS THEY ARE ABLE TO DOUBLE CLICK
 			// THIS OPTION IS ONLY PROVIDED IF YOU NEED THE SECURITY OF MULTI-PLAYER ENVIRONMENTS
-			return false;
+			return PannelloConfig.Bool( "IdentifyItemsOnlyInPack", false ); // regolabile dal pannello
 		}
 
 		public static int SpellDamageIncreaseVsMonsters()
 		{
-			return 300;
+			return PannelloConfig.Int( "SpellDamageIncreaseVsMonsters", 300 ); // regolabile dal pannello
 		}
 
 		public static int SpellDamageIncreaseVsPlayers()
 		{
-			return 100;
+			return PannelloConfig.Int( "SpellDamageIncreaseVsPlayers", 100 ); // regolabile dal pannello
 		}
 
 		public static int SoulForceCap() {
-			return 50000;
+			return PannelloConfig.Int( "SoulForceCap", 50000 ); // regolabile dal pannello
 		}
 
 		public static int SoulForceMin() {
-			return 1000;
+			return PannelloConfig.Int( "SoulForceMin", 1000 ); // regolabile dal pannello
 		}
 
 		public static int FameCap() {
-			return 15000;
+			return PannelloConfig.Int( "FameCap", 15000 ); // regolabile dal pannello
 		}
 
 		public static int StatBonusCap() {
-			return 115;
+			return PannelloConfig.Int( "StatBonusCap", 115 ); // regolabile dal pannello
 		}
 
 		public static int KarmaMax() {
-			return 15000;
+			return PannelloConfig.Int( "KarmaMax", 15000 ); // regolabile dal pannello
 		}
 
 		public static int KarmaMin() {
-			return -15000;
+			return PannelloConfig.Int( "KarmaMin", -15000 ); // regolabile dal pannello
 		}
 
 		public static int BardSongMinDurationCap() {
-			return 5;
+			return PannelloConfig.Int( "BardSongMinDurationCap", 5 ); // regolabile dal pannello
 		}
 
 		public static bool RunRoutinesAtStartup()
@@ -702,7 +702,7 @@ namespace Server.Misc
 			// THE SERVER HAS SOME SELF-CLEANING AND SELF-SUSTAINING SCRIPTS IT RUNS EVERY HOUR, 3 HOURS, & 24 HOURS
 			// IF YOU RUN A 24x7 SERVER, YOU CAN SET THE BELOW TO false SINCE YOUR SERVER WILL RUN THESE AT THOSE TIMES
 			// IF YOU PLAY SINGLE PLAYER, AND YOU TURN THE SERVER ON/OFF AS REQUIRED, THEN SET THIS TO true SO THESE ROUTINES AT LEAST RUN FOR YOU
-			return true;
+			return PannelloConfig.Bool( "RunRoutinesAtStartup", true ); // regolabile dal pannello
 		}
 
 		public static int QuestRewardModifier(Mobile m, Item i)
@@ -740,7 +740,7 @@ namespace Server.Misc
 
 		public static int WyrmBody()
 		{
-			return 723; // THIS IS WHAT WYRMS LOOK LIKE IN THE GAME...IF YOU WANT A DIFFERENT APPEARANCE THEN CHANGE THIS VALUE
+			return PannelloConfig.Int( "WyrmBody", 723 ); // regolabile dal pannello // THIS IS WHAT WYRMS LOOK LIKE IN THE GAME...IF YOU WANT A DIFFERENT APPEARANCE THEN CHANGE THIS VALUE
 		}
 
 		public static void AdditionalHitPoints( BaseCreature bc, int DungeonDifficulty )
@@ -815,7 +815,7 @@ namespace Server.Misc
 			// IF YOU FIND THAT THESE GOODY-GOODY CREATURES ARE FIGHTING OTHER CREATURES TOO MUCH IN YOUR VIRTUAL WORLD, SET THIS TO FALSE
 			// CREATURES THAT KILL EACH OTHER IN THESE SIMULATED CONFLICTS WILL HAVE THE CORPSES DELETE UPON DEATH SO PLAYERS DO NOT BENEFIT FROM FREE TREASURE
 			// NO MATTER THIS SETTING, SUCH GOODY-GOODY CREATURES WILL ATTACK OTHER PLAYER CHARACTERS THAT FALL WITHIN THE CRITERIA NOTED
-			return true;
+			return PannelloConfig.Bool( "GoodVsEvil", true ); // regolabile dal pannello
 		}
 
 		public static bool FastFriends( Mobile m )					// IF TRUE, FOLLOWERS WILL ATTEMPT TO STAY WITH YOU IF YOU ARE RUNNING FAST
@@ -826,32 +826,32 @@ namespace Server.Misc
 
 		public static bool FriendsAvoidHeels() // IF true, FOLLOWERS WILL HAVE A MORE RANDOM PATTERN WHEN FOLLOWING YOU, INSTEAD OF ALWAYS STACKED ON TOP OF EACH OTHER
 		{
-			return true;
+			return PannelloConfig.Bool( "FriendsAvoidHeels", true ); // regolabile dal pannello
 		}
 
 		public static bool FriendsGuardFriends() // IF true, FOLLOWERS WILL NOT ONLY GUARD YOU...BUT ALSO YOUR OTHER FOLLOWERS AND ATTACK THOSE THAT YOUR GROUP ATTACKS
 		{
-			return true;
+			return PannelloConfig.Bool( "FriendsGuardFriends", true ); // regolabile dal pannello
 		}
 
 		public static int BoatDecay() // HOW MANY DAYS A BOAT WILL LAST BEFORE IT DECAYS, WHERE USING IT REFRESHES THE TIME
 		{ 
-			return 30;
+			return PannelloConfig.Int( "BoatDecay", 30 ); // regolabile dal pannello
 		}
 
 		public static double HomeDecay() // HOW MANY DAYS A HOUSE WILL LAST BEFORE IT DECAYS, WHERE USING IT REFRESHES THE TIME
 		{
-			return 60.0;
+			return PannelloConfig.Double( "HomeDecay", 60.0 ); // regolabile dal pannello
 		}
 
 		public static bool TownHousesDecay() // DO TOWN HOUSES DECAY IN YOUR GAME AT ALL?
 		{
-			return false;
+			return PannelloConfig.Bool( "TownHousesDecay", false ); // regolabile dal pannello
 		}
 
 		public static bool LawnsAllowed()
 		{
-			return true;
+			return PannelloConfig.Bool( "LawnsAllowed", true ); // regolabile dal pannello
 		}
 
 		public static bool HousesDecay(object house) // DO HOUSES DECAY IN YOUR GAME AT ALL?
@@ -864,17 +864,17 @@ namespace Server.Misc
 
 		public static int HousesPerAccount() // HOW MANY HOUSES CAN ONE ACCOUNT HAVE, WHERE -1 IS NOT LIMIT
 		{
-			return -1;
+			return PannelloConfig.Int( "HousesPerAccount", -1 ); // regolabile dal pannello
 		}
 
 		public static bool EnableDungeonSoundEffects() // DO THE DUNGEONS HAVE RANDOM SOUND EFFECTS?
 		{
-			return true;	
+			return PannelloConfig.Bool( "EnableDungeonSoundEffects", true ); // regolabile dal pannello	
 		}
 		
 		public static bool EnableAmbientSoundEffects() // DO THE DUNGEONS HAVE RANDOM SOUND EFFECTS?
 		{
-			return true;	
+			return PannelloConfig.Bool( "EnableAmbientSoundEffects", true ); // regolabile dal pannello	
 		}
 		// ******************************************************************************************************************************************
 		// THE OPTIONS IN THIS SECTION ARE MEANT TO HELP SIMULATE AN ECOMONY IN THE WORLD WHERE VENDORS SELL AND/OR BUY SOME THINGS BUT NOT OTHERS.
@@ -932,7 +932,7 @@ namespace Server.Misc
 
 		public static bool NewMounts() // If enabled, will keep the mount body and will be extended for more mounts later
 		{
-			return true;
+			return PannelloConfig.Bool( "NewMounts", true ); // regolabile dal pannello
 		}
 		
 //final edits
@@ -940,7 +940,7 @@ namespace Server.Misc
 		
 		public static bool buysellcontext() // do you want vendors to have clickable context menus for buy/sell? (comment one OR the other)
 		{
-			return true; // QoL: menu contestuali Compra/Vendi sui mercanti attivi
+			return PannelloConfig.Bool( "buysellcontext", true ); // regolabile dal pannello // QoL: menu contestuali Compra/Vendi sui mercanti attivi
 		}
 
 		// ---------------------------------------------------------------------
@@ -974,32 +974,32 @@ namespace Server.Misc
 		}
 
 		public static double BalanceTilt() { double f = AetherGlobe.BalanceLevel / 100000.0; if ( f < 0 ) f = 0; if ( f > 1 ) f = 1; return ( f - 0.5 ) * 2.0; }
-		public static double BalanceGoldSwing() { return 10.0; }    // punti percentuali di oro in più/in meno agli estremi
-		public static double BalanceMonsterSwing() { return 0.20; } // variazione relativa dei punti ferita dei mostri agli estremi
+		public static double BalanceGoldSwing() { return PannelloConfig.Double( "BalanceGoldSwing", 10.0 ); }    // punti percentuali di oro in più/in meno agli estremi
+		public static double BalanceMonsterSwing() { return PannelloConfig.Double( "BalanceMonsterSwing", 0.20 ); } // variazione relativa dei punti ferita dei mostri agli estremi
 
-		public static bool BeginnerProtectionEnabled() { return true; }
-		public static double BeginnerProtectionHours() { return 20.0; }      // ore di gioco del personaggio
-		public static int BeginnerProtectionSkillPoints() { return 300; }   // punti abilità totali
+		public static bool BeginnerProtectionEnabled() { return PannelloConfig.Bool( "BeginnerProtectionEnabled", true ); }
+		public static double BeginnerProtectionHours() { return PannelloConfig.Double( "BeginnerProtectionHours", 20.0 ); }      // ore di gioco del personaggio
+		public static int BeginnerProtectionSkillPoints() { return PannelloConfig.Int( "BeginnerProtectionSkillPoints", 300 ); }   // punti abilità totali
 
 		// ---------------------------------------------------------------------
 		// PROGRESSIONE (vedi Server Functions/Beginner/Progression.cs e SkillCheck.cs)
 		// ---------------------------------------------------------------------
 		// Riposo: uscire dal gioco in un luogo sicuro (locanda, taverna, casa, giaciglio) accumula ispirazione
-		public static bool RestedInspirationEnabled() { return true; }
-		public static double RestMinutesPerInspirationMinute() { return 4.0; } // 4 min di riposo = 1 min di ispirazione
-		public static double MaxInspirationMinutes() { return 120.0; }         // massimo accumulabile
-		public static double InspirationGainMultiplier() { return 2.0; }       // probabilità di guadagno x2 mentre si è ispirati
+		public static bool RestedInspirationEnabled() { return PannelloConfig.Bool( "RestedInspirationEnabled", true ); }
+		public static double RestMinutesPerInspirationMinute() { return PannelloConfig.Double( "RestMinutesPerInspirationMinute", 4.0 ); } // 4 min di riposo = 1 min di ispirazione
+		public static double MaxInspirationMinutes() { return PannelloConfig.Double( "MaxInspirationMinutes", 120.0 ); }         // massimo accumulabile
+		public static double InspirationGainMultiplier() { return PannelloConfig.Double( "InspirationGainMultiplier", 2.0 ); }       // probabilità di guadagno x2 mentre si è ispirati
 		// Varietà: usare molte abilità diverse in poco tempo fa imparare più in fretta
-		public static bool VarietyBonusEnabled() { return true; }
-		public static double VarietyWindowMinutes() { return 30.0; }
-		public static int VarietySkillsNeeded() { return 4; }
-		public static double VarietyGainMultiplier() { return 1.25; }
+		public static bool VarietyBonusEnabled() { return PannelloConfig.Bool( "VarietyBonusEnabled", true ); }
+		public static double VarietyWindowMinutes() { return PannelloConfig.Double( "VarietyWindowMinutes", 30.0 ); }
+		public static int VarietySkillsNeeded() { return PannelloConfig.Int( "VarietySkillsNeeded", 4 ); }
+		public static double VarietyGainMultiplier() { return PannelloConfig.Double( "VarietyGainMultiplier", 1.25 ); }
 		// Fascia 80-100 ammorbidita: probabilità che un guadagno conti davvero (prima 1/2, 1/3, 1/4, 1/5)
-		public static bool SoftenHighSkillGains() { return true; }
+		public static bool SoftenHighSkillGains() { return PannelloConfig.Bool( "SoftenHighSkillGains", true ); }
 		// Attesa fra due aumenti della stessa caratteristica (minuti; originale 15)
-		public static double StatGainDelayMinutes() { return 10.0; }
+		public static double StatGainDelayMinutes() { return PannelloConfig.Double( "StatGainDelayMinutes", 10.0 ); }
 		// I PNG maestri insegnano fino a questo valore (originale 42), al massimo metà della loro abilità
-		public static double TrainerMaxSkill() { return 50.0; }
+		public static double TrainerMaxSkill() { return PannelloConfig.Double( "TrainerMaxSkill", 50.0 ); }
 		
 		public static int decayrate() // note, itemdecay was disabled in this release.  if you want itemdecay, run runuo.exe.itemdecay instead and set the value here to the amount of time you want for item decay .  
 		{
@@ -1008,66 +1008,66 @@ namespace Server.Misc
 		
 		public static int skillcap() // This server can accomodate unlimited skillcap.  What should a NEW CHARACTER's skillcap be?
 		{
-			return 25000;
+			return PannelloConfig.Int( "skillcap", 25000 ); // regolabile dal pannello
 		}
 		
 		public static int skillcapbarbaric() // Skill cap for Barbaric characters
 		{
-			return 100000;
+			return PannelloConfig.Int( "skillcapbarbaric", 100000 ); // regolabile dal pannello
 		}
 
 		public static int skillcapwanted() // Skill cap for Wanted characters
 		{
-			return 100000;
+			return PannelloConfig.Int( "skillcapwanted", 100000 ); // regolabile dal pannello
 		}
 
 		public static int skillcapalien() // Skill cap for Alien characters
 		{
-			return 100000;
+			return PannelloConfig.Int( "skillcapalien", 100000 ); // regolabile dal pannello
 		}
 
 		public static int newstatcap() // This server can accomodate unlimited statcap.  What should a NEW CHARACTER's statcap be?
 		{
-			return 250;
+			return PannelloConfig.Int( "newstatcap", 250 ); // regolabile dal pannello
 		}
 		
 		public static bool powerscrolllevel() // this sets whether you need to use a +5 powerscroll before using a +10, and +10 before using a +15, etc.
 		{
-			return true; 
+			return PannelloConfig.Bool( "powerscrolllevel", true ); // regolabile dal pannello 
 			//return false;
 		}		
 	
 // Final added customizable caps for certain aos attributes
 		public static int RegenHitsCap() 
 		{
-			return 18; // This is equipment cap, not actual cap. See RegenRates.cs
+			return PannelloConfig.Int( "RegenHitsCap", 18 ); // regolabile dal pannello // This is equipment cap, not actual cap. See RegenRates.cs
 		}	
 
 		public static int RegenManaCap() 
 		{
-			return 18; // This is equipment cap, not actual cap. See RegenRates.cs
+			return PannelloConfig.Int( "RegenManaCap", 18 ); // regolabile dal pannello // This is equipment cap, not actual cap. See RegenRates.cs
 		}	
 
 		public static int RegenStamCap() 
 		{
-			return 24; // This is equipment cap, not actual cap. See RegenRates.cs
+			return PannelloConfig.Int( "RegenStamCap", 24 ); // regolabile dal pannello // This is equipment cap, not actual cap. See RegenRates.cs
 		}	
 
 		public static int SpellDamage() 
 		{
-			return 300;
+			return PannelloConfig.Int( "SpellDamage", 300 ); // regolabile dal pannello
 		}
 
 		public static int ReflectDamageCap() {
-			return 200;
+			return PannelloConfig.Int( "ReflectDamageCap", 200 ); // regolabile dal pannello
 		}
 
 		public static int LowerReagentCostCap() {
-			return 100;
+			return PannelloConfig.Int( "LowerReagentCostCap", 100 ); // regolabile dal pannello
 		}
 
 		public static int LowerManaCostCap() {
-			return 90;
+			return PannelloConfig.Int( "LowerManaCostCap", 90 ); // regolabile dal pannello
 		}
 
 		public static int EnhancePotionCap(Mobile m) 
@@ -1079,31 +1079,31 @@ namespace Server.Misc
 		}
 
 		public static int LuckCap() {
-			return 4000;
+			return PannelloConfig.Int( "LuckCap", 4000 ); // regolabile dal pannello
 		}
 
 		public static double BandageSpeedMin() {
-			return 3.0;
+			return PannelloConfig.Double( "BandageSpeedMin", 3.0 ); // regolabile dal pannello
 		}
 
 		public static double MinimumSwingDelaySeconds() {
-			return 1.25;
+			return PannelloConfig.Double( "MinimumSwingDelaySeconds", 1.25 ); // regolabile dal pannello
 		}
 
 		public static int SwingSpeedCap() {
-			return 100;
+			return PannelloConfig.Int( "SwingSpeedCap", 100 ); // regolabile dal pannello
 		}
 
 		public static int HitChanceCap() {
-			return 45;
+			return PannelloConfig.Int( "HitChanceCap", 45 ); // regolabile dal pannello
 		}
 
 		public static int DefendChanceCap() {
-			return 45;
+			return PannelloConfig.Int( "DefendChanceCap", 45 ); // regolabile dal pannello
 		}
 
 		public static int CastSpeedCap() {
-			return 2;
+			return PannelloConfig.Int( "CastSpeedCap", 2 ); // regolabile dal pannello
 		}
 
 		public static int CastSpeedCap( Mobile from ) {
@@ -1126,15 +1126,15 @@ namespace Server.Misc
 		}
 
 		public static int PhylacterySkillStatGainCap() {
-			return 14;
+			return PannelloConfig.Int( "PhylacterySkillStatGainCap", 14 ); // regolabile dal pannello
 		}
 
 		public static int CastRecoveryCap() {
-			return 6;
+			return PannelloConfig.Int( "CastRecoveryCap", 6 ); // regolabile dal pannello
 		}
 
 		public static int DamageIncreaseCap() {
-			return 300;
+			return PannelloConfig.Int( "DamageIncreaseCap", 300 ); // regolabile dal pannello
 		}
 
 		public static int RealSpellDamageCap() {
@@ -1146,22 +1146,22 @@ namespace Server.Misc
 		}
 
 		public static int WeaponSpeedCap() {
-			return 100;
+			return PannelloConfig.Int( "WeaponSpeedCap", 100 ); // regolabile dal pannello
 		}
 	
 		public static int curseincrease() // base for balancelevel calculation - higher means quicker increases, lower for less
 		{
-			return 3000;
+			return PannelloConfig.Int( "curseincrease", 3000 ); // regolabile dal pannello
 		}
 		
 		public static double DamageToPets()
 		{
-			return 1.0;
+			return PannelloConfig.Double( "DamageToPets", 1.0 ); // regolabile dal pannello
 		}
 		
 		public static int CriticalToPets()
 		{
-			return 0;
+			return PannelloConfig.Int( "CriticalToPets", 0 ); // regolabile dal pannello
 		}
 		
 		//gadget2013 edits
@@ -1205,7 +1205,7 @@ namespace Server.Misc
 
 		public static bool AllowFreePVPlacement() // If enabled, Player Vendors can be placed anywhere on the map except in other player's houses and in private houses
 		{
-		    return true;
+		    return PannelloConfig.Bool( "AllowFreePVPlacement", true ); // regolabile dal pannello
 		}
 		// ******************************************************************************************************************************************
 

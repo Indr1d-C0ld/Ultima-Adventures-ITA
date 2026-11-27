@@ -26,3 +26,13 @@
 /Server/Data/pulizia-mondo*.txt
 /Server/Data/primo-owner*.txt
 /Server/console.fifo
+
+# pannello di amministrazione: dati, configurazione e tasselli locali (i tasselli si rigenerano con strumenti/genera_mappe.py)
+/Pannello/data/
+/Pannello/config.json
+/Pannello/mappe/
+/Server/Data/pannello-token.txt
+/Server/Data/pannello-impostazioni.cfg
+/Server/Saves/Pannello/
+__pycache__/
+/Deploy/manuale/web/

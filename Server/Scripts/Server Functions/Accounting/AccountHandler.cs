@@ -21,7 +21,7 @@ namespace Server.Misc
 
 	public class AccountHandler
 	{
-		private static int MaxAccountsPerIP = 10;
+		private static int MaxAccountsPerIP { get { return PannelloConfig.Int( "MaxAccountsPerIP", 10 ); } } // regolabile dal pannello
 
 		private static TimeSpan DeleteDelay = TimeSpan.FromDays( 7.0 );
 
@@ -37,7 +37,7 @@ namespace Server.Misc
 
 		public static bool AutoAccountCreation()
 		{
-			return true;
+			return PannelloConfig.Bool( "AutoAccountCreation", true ); // regolabile dal pannello
 		}
 
 		private static CityInfo[] StartingCities = new CityInfo[]

@@ -1,0 +1,14 @@
+{
+  "http_host": "0.0.0.0",
+  "http_port": 8095,
+  "server_dir": "/opt/ultima-adventures/Server",
+  "mono": "/opt/ultima-adventures/mono/bin/mono",
+  "api_porta": 2595,
+  "porta_gioco": 2593,
+  "fifo": "/opt/ultima-adventures/console.fifo",
+  "backup_dir": "/var/backups/ultima-adventures",
+  "backup_da_tenere": 20,
+  "campionamento_s": 60,
+  "stop_timeout_s": 150,
+  "indirizzo_pubblico": "nome.dyndns.esempio"
+}

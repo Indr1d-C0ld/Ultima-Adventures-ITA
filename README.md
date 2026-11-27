@@ -10,13 +10,15 @@
   <img alt="Client" src="https://img.shields.io/badge/client-TazUO%20(Windows%20%7C%20Linux)-1f6feb">
   <img alt="Piattaforma" src="https://img.shields.io/badge/server%20su-Debian%20Linux-a81d33">
   <img alt="Traduzione" src="https://img.shields.io/badge/testi%20tradotti-%E2%89%8878.000-brightgreen">
+  <img alt="Pannello" src="https://img.shields.io/badge/pannello%20web-Python%20%7C%20JavaScript-3776ab">
 </p>
 
-**Ultima Adventures** è uno shard di Ultima Online ricchissimo: tredici terre, oltre ottanta dungeon, classi speciali (Cavaliere della Morte, Sant'Uomo, Giullare, Jedi, Syth…), centinaia di manufatti e una lunga storia ambientata nel mondo di Sosaria. Questa è una sua **versione personalizzata**, che porta tre novità:
+**Ultima Adventures** è uno shard di Ultima Online ricchissimo: tredici terre, oltre ottanta dungeon, classi speciali (Cavaliere della Morte, Sant'Uomo, Giullare, Jedi, Syth…), centinaia di manufatti e una lunga storia ambientata nel mondo di Sosaria. Questa è una sua **versione personalizzata**, che porta quattro novità:
 
 - è **interamente tradotta in italiano**, dal client ai libri del gioco;
 - è **più accogliente per chi inizia**, senza perdere la sua anima di gioco di ruolo duro e persistente;
-- è **pronta per un server personale su Linux**, con pacchetti di installazione per il server e per il client.
+- è **pronta per un server personale su Linux**, con pacchetti di installazione per il server e per il client;
+- ha un **pannello di amministrazione web**: il server si accende a richiesta e da un browser si gestiscono mappa del mondo, giocatori, moderazione, impostazioni, statistiche e backup.
 
 ---
 
@@ -30,6 +32,10 @@
   - [Altre modifiche al gameplay](#altre-modifiche-al-gameplay)
   - [Guida in gioco e manuale](#guida-in-gioco-e-manuale)
   - [Correzioni di bug](#correzioni-di-bug)
+- [Pannello di amministrazione](#pannello-di-amministrazione)
+  - [Cosa fa](#cosa-fa)
+  - [La prigione](#la-prigione)
+  - [Come funziona](#come-funziona)
 - [Installazione](#installazione)
 - [Configurazione](#configurazione)
 - [Struttura del repository](#struttura-del-repository)
@@ -122,6 +128,7 @@ Il comando `[principiante` mostra quanto manca alla fine della protezione e perm
   - alchimia;
   - armi, armature e oggetti magici, con i 333 manufatti;
   - mondo e dungeon.
+- Il manuale si può anche **pubblicare sul sito del server**, da leggere online o scaricare in PDF: vedi [Manuale sul web](#manuale-sul-web).
 
 ### Correzioni di bug
 
@@ -159,6 +166,67 @@ Il comando `[principiante` mostra quanto manca alla fine della protezione e perm
 
 ---
 
+## Pannello di amministrazione
+
+<p align="center">
+  <img src="docs/immagini/11-pannello-mappa.jpg" alt="La mappa del mondo nel pannello" width="820">
+</p>
+
+Una dashboard web per gestire il server senza passare dalla console. Il server di gioco **non resta acceso di continuo**: lo accende e lo spegne il pannello, quando serve. Il mondo si consulta su una **mappa navigabile come una mappa online**, con i giocatori in tempo reale, e la moderazione è a portata di clic.
+
+È scritto in **Python (aiohttp) e JavaScript puro**, senza librerie esterne né CDN; il server di gioco gli offre un'API interna che ascolta solo su `127.0.0.1`.
+
+| | |
+|:---:|:---:|
+| <img src="docs/immagini/13-pannello-panoramica.jpg" width="400"><br>**Panoramica: accensione, equilibrio, risorse** | <img src="docs/immagini/12-pannello-segnaposti.jpg" width="400"><br>**Segnaposti annotabili sulla mappa** |
+| <img src="docs/immagini/14-pannello-mondo.jpg" width="400"><br>**Stato del mondo** | <img src="docs/immagini/15-pannello-impostazioni.jpg" width="400"><br>**Impostazioni di gioco dal browser** |
+
+### Cosa fa
+
+| Sezione | Funzioni |
+|---|---|
+| **Panoramica** | Stato e tempo di attività, accensione, spegnimento e riavvio con preavviso ai giocatori (da 1 a 15 minuti), salvataggio del mondo, annunci, equilibrio fra Ordine e Caos con i due campioni, risorse della macchina. |
+| **Mappa del mondo** | Le 10 terre del server in tasselli a più livelli di zoom, fino a 1 pixel per casella e oltre, con il **rilievo ombreggiato**. Trascinamento, rotella e pizzico; nomi dei luoghi, case e barche, griglia delle coordinate, ricerca di luoghi, giocatori e segnaposti. I giocatori compaiono in tempo reale, colorati per stato; i personaggi dell'amministratore collegato sono evidenziati. |
+| **Segnaposti** | 10 tipi (evento, pericolo, tesoro, dungeon, città, portale, missione, problema, nota, punto di interesse), con titolo, nota e un'area circolare facoltativa. Condivisi fra gli amministratori, filtrabili per tipo, spostabili con un clic. |
+| **Menu della mappa** | Con il tasto destro (o una pressione lunga): aggiungi un segnaposto, porta qui il tuo personaggio, teletrasporta qui un giocatore o tutti, copia le coordinate. |
+| **Giocatori** | Elenco in tempo reale, ordinabile e filtrabile; scheda completa con salute, abilità, equipaggiamento e oro; **selezione multipla** con azioni di gruppo. |
+| **Azioni sui personaggi** | Messaggio privato, teletrasporto (a un luogo, a coordinate o con un clic sulla mappa, anche per chi è disconnesso), «vai da lui» e «richiamalo da me», cura, resurrezione, congelamento, espulsione, ispirazione, oro in banca, protezione del principiante. |
+| **Moderazione** | Richieste di aiuto dei giocatori con risposta, annunci colorati, sorveglianza (criminali, assassini, più personaggi dallo stesso IP), **prigione**, account bloccati. |
+| **Account** | Elenco con filtri, livello di accesso, blocco, cambio password, eliminazione. A server spento resta consultabile, letto dal file degli account. |
+| **Stato del mondo e statistiche** | Popolazione per terra, creature più numerose, case, barche, gilde; storico di giocatori, memoria, CPU, cicli al secondo ed equilibrio (da 6 ore a 1 anno), orari di gioco, giocatori più presenti, avvii e crash. |
+| **Impostazioni di gioco** | Le 134 regole di `MyServerSettings` modificabili dal browser, raggruppate e descritte in italiano, applicate senza ricompilare. |
+| **Testi e guida** | Messaggio del giorno, regole, pagine della guida in gioco. |
+| **Console, backup, registro** | Console dal vivo con invio di comandi; backup creati, scaricati e ripristinati; registro di ogni azione degli amministratori. |
+
+### La prigione
+
+Un personaggio messo in prigione dal pannello finisce nella cella dello staff, di base **Peter's Prison**, un edificio isolato su Serpent Island:
+
+- nella prigione non si lanciano incantesimi, non si combatte e il menu «sono bloccato» non porta fuori;
+- la pena può durare da 15 minuti a una settimana, oppure fino alla liberazione; il motivo lo legge il giocatore;
+- alla scadenza il personaggio torna da solo dov'era; chi esce prima viene riportato in cella;
+- l'elenco dei detenuti sopravvive ai riavvii (`Saves/Pannello/prigione.txt`). Cella e area si cambiano in **Impostazioni → Moderazione e prigione**.
+
+### Come funziona
+
+```
+browser ──HTTPS──▶ Apache /ultima-admin/ ──▶ pannello (Python, 127.0.0.1:8095)   ← servizio systemd
+                                                │ avvia e ferma il gioco come processo figlio
+                                                ▼
+                                      mono AdventuresServer.exe
+                                      ├── API interna 127.0.0.1:2595 (PannelloApi.cs, con gettone)
+                                      └── porta di gioco 2593 ◀── client TazUO
+```
+
+- **Accesso.** Si entra con un account del gioco di livello Administrator o superiore. La password si verifica contro l'impronta salvata in `accounts.xml` e non viene mai conservata; la sessione è un cookie `HttpOnly` e `SameSite=Strict`; dopo 5 tentativi falliti l'indirizzo attende 10 minuti; le richieste che modificano qualcosa accettano solo JSON.
+- **Accensione a richiesta.** Il servizio è il pannello; il gioco è un suo processo figlio. Lo spegnimento salva il mondo; dopo un crash il gioco riparte da solo (al massimo 3 volte in 10 minuti); se il pannello si riavvia con il gioco acceso, lo riaccende.
+- **Thread del gioco.** RunUO non è thread-safe: l'API interna mette le richieste in coda e le esegue sul thread principale del server.
+- **Impostazioni.** `PannelloConfig` legge `Data/pannello-impostazioni.cfg`; i metodi di `MyServerSettings` ne prendono i valori, con il valore del codice come predefinito.
+- **Mappa.** I tasselli si generano dai file `map*.mul` e `statics*.mul`, con i colori di `radarcol.mul` e l'ombreggiatura calcolata dalle altezze (`Pannello/strumenti/genera_mappe.py`).
+- **Pagine di stato.** `/api/pubblico` (stato e giocatori online, in JSON) e `/api/sonda` (200 se il gioco è acceso, 503 se è spento) servono alle pagine esterne, senza accesso.
+
+---
+
 ## Installazione
 
 ### Server (Debian / Linux 64 bit)
@@ -185,6 +253,47 @@ sudo systemctl stop ultima-adventures       # salva e spegne
 
 Ricorda di aprire e inoltrare sul router la porta **TCP 2593**.
 
+### Pannello di amministrazione
+
+I file sono in [`Deploy/pannello/`](Deploy/pannello/). Sul computer dove hai il repository e i dati del server:
+
+```bash
+python3 Pannello/strumenti/genera_mappe.py Server/Files ~/tasselli    # una volta sola, circa 2 minuti
+Deploy/pannello/crea-pacchetto.sh ~/tasselli ~/pacchetto-pannello
+```
+
+Poi, sul server già installato con `installa-server.sh`:
+
+```bash
+sudo ./installa-pannello.sh pannello.tar.gz nome.dyndns.esempio
+```
+
+Lo script:
+- installa `python3-aiohttp` e `python3-psutil`;
+- salva il mondo, ferma il servizio `ultima-adventures` e lo toglie da systemd: **da qui in poi il gioco si accende dal pannello**;
+- copia gli script del server (API interna, impostazioni regolabili, prigione) e fa un backup dei salvataggi;
+- installa il servizio `ultima-pannello` e la configurazione di Apache per `https://<indirizzo>/ultima-admin/`.
+
+```bash
+journalctl -u ultima-pannello -f     # pannello e console del gioco in tempo reale
+ultima-console save                  # i comandi da terminale continuano a funzionare
+```
+
+### Manuale sul web
+
+I file sono in [`Deploy/manuale/`](Deploy/manuale/):
+
+```bash
+python3 Deploy/manuale/prepara-manuale.py manuale-web/web "Torna al sito"
+sudo ./installa-manuale.sh           # dalla cartella con web/ e ultima-adventures.conf
+```
+
+Il manuale diventa leggibile su `https://<sito>/ultima-adventures/manuale/`, con indice, ricerca e il pulsante per scaricare il PDF.
+
+<p align="center">
+  <img src="docs/immagini/16-manuale-online.jpg" alt="Il manuale online" width="640">
+</p>
+
 ### Client (Windows 10/11 e Debian, 64 bit)
 
 Il client consigliato è **[TazUO](https://github.com/PlayTazUO/TazUO)**, che ha build native per Windows e Linux. In [`Deploy/client/`](Deploy/client/LEGGIMI.txt) trovi:
@@ -207,6 +316,9 @@ I dati del client (cartella `Data Files` della release di Ultima Adventures, con
 | Messaggio del giorno e regole | `Server/Info/News.txt`, `Server/Info/Rules.txt` |
 | Ripartire con un mondo pulito | creare `Server/Data/pulizia-mondo.txt` prima dell'avvio |
 | Primo amministratore | `Server/Data/primo-owner.txt` (nome dell'account) |
+| Impostazioni modificate dal pannello | `Server/Data/pannello-impostazioni.cfg` (lo scrive il pannello; le chiavi assenti usano il valore del codice) |
+| Pannello: porte, percorsi, backup, riavvio automatico | `config.json` del pannello (vedi [`Pannello/config.example.json`](Pannello/config.example.json)) |
+| Cella e area della prigione | Impostazioni del pannello, gruppo «Moderazione e prigione» |
 
 ---
 
@@ -218,9 +330,16 @@ Server/
   Scripts/                script di gioco (meccaniche, PNG, oggetti...)
   Data/Localization/it/   traduzioni: interfaccia, dialoghi, libri, parole chiave
   Data/Guida/             argomenti della guida in gioco
-Documentazione/           manuale (Markdown e HTML)
+  Scripts/Server Functions/Pannello/   API interna, impostazioni regolabili e prigione
+Pannello/
+  pannello/               applicazione web (Python, aiohttp)
+  static/                 interfaccia (HTML, CSS, JavaScript: mappa e grafici su canvas)
+  strumenti/              generatore dei tasselli della mappa, catalogo delle impostazioni
+Documentazione/           manuale (Markdown, HTML e PDF)
 Deploy/
   server-debian/          installazione del server come servizio systemd
+  pannello/               pacchetto e installazione del pannello (systemd, Apache)
+  manuale/                pubblicazione del manuale sul web
   client/                 profili e script di avvio del client TazUO
 docs/immagini/            screenshot
 ```

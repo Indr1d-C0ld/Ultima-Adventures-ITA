@@ -1,0 +1,672 @@
+"""Applicazione web del pannello di amministrazione di Ultima Adventures."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import platform
+import secrets
+import shutil
+import time
+
+from aiohttp import web
+
+from . import auth
+from .core import ApiGioco, Backup, Config, Gioco, Statistiche, psutil
+
+log = logging.getLogger("pannello")
+COOKIE = "ua_pannello"
+DURATA_SESSIONE = 12 * 3600
+J = web.json_response
+routes = web.RouteTableDef()
+
+
+def _h(t: str) -> str:
+    return hashlib.sha256(t.encode()).hexdigest()
+
+
+def _ip(request) -> str:
+    """IP del client. Dietro Apache (richiesta da 127.0.0.1) vale l'ULTIMA voce di X-Forwarded-For,
+    quella aggiunta da Apache: le precedenti le può scrivere chiunque."""
+    remoto = request.remote or "?"
+    xff = request.headers.get("X-Forwarded-For", "")
+    if xff and remoto in ("127.0.0.1", "::1"):
+        return xff.split(",")[-1].strip() or remoto
+    return remoto
+
+
+# ------------------------------------------------------------------------------------------- sessioni
+def _sessioni_path(app):
+    return os.path.join(app["cfg"].data_dir, "sessioni.json")
+
+
+def _salva_sessioni(app):
+    now = time.time()
+    app["sessioni"] = {k: v for k, v in app["sessioni"].items() if v["scade"] > now}
+    tmp = _sessioni_path(app) + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(app["sessioni"], f)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, _sessioni_path(app))
+
+
+def _utente(request):
+    tok = request.cookies.get(COOKIE, "")
+    s = request.app["sessioni"].get(_h(tok)) if tok else None
+    if s and s["scade"] > time.time():
+        return s
+    return None
+
+
+@web.middleware
+async def protezione(request, handler):
+    p = request.path
+    if p.startswith("/api/admin/"):
+        u = _utente(request)
+        if not u:
+            return J({"ok": False, "errore": "accesso richiesto"}, status=401)
+        if request.method == "POST" and request.content_type not in ("application/json",) and "/backup/scarica" not in p:
+            return J({"ok": False, "errore": "richiesta non valida"}, status=400)   # contro CSRF da form esterni
+        request["utente"] = u
+    resp = await handler(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    if p.startswith("/static/"):
+        resp.headers.setdefault("Cache-Control", "no-cache")     # ricontrolla sempre: dopo un aggiornamento niente file vecchi
+    elif p.startswith("/mappe/"):
+        resp.headers.setdefault("Cache-Control", "public, max-age=604800")
+    return resp
+
+
+async def _json(request) -> dict:
+    try:
+        d = await request.json()
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _registra(request, azione, dettagli, esito):
+    u = request.get("utente") or {}
+    request.app["stat"].registra(u.get("nome"), _ip(request), azione, dettagli, esito)
+
+
+# ------------------------------------------------------------------------------------------- pagine
+@routes.get("/")
+async def index(request):
+    return web.FileResponse(os.path.join(request.app["cfg"].base, "static", "index.html"),
+                            headers={"Cache-Control": "no-cache"})
+
+
+@routes.get("/api/pubblico")
+async def pubblico(request):
+    """Stato essenziale, senza accesso: per la card della landing page."""
+    app = request.app
+    g = app["gioco"]
+    out = {"nome": "Ultima Adventures", "stato": g.stato, "online": None,
+           "indirizzo": app["cfg"]["indirizzo_pubblico"], "porta": app["cfg"]["porta_gioco"]}
+    if g.stato == "acceso" and app.get("ultimo_stato"):
+        out["online"] = app["ultimo_stato"].get("online")
+        out["nome"] = app["ultimo_stato"].get("nome") or out["nome"]
+    return J(out, headers={"Access-Control-Allow-Origin": "*"})
+
+
+@routes.get("/api/sonda")
+async def sonda(request):
+    """Sonda per una pagina di stato: 200 se il gioco è acceso; altrimenti 503 con l'intestazione
+    X-Balthasar-Interruttore (convenzione della landing di Balthasar: la card si mostra «in pausa»)."""
+    g = request.app["gioco"]
+    h = {"Cache-Control": "no-store"}
+    if g.stato == "acceso":
+        return web.Response(text="acceso\n", headers=h)
+    h["X-Balthasar-Interruttore"] = "ultima-" + g.stato
+    h["Retry-After"] = "3600"
+    return web.Response(status=503, text=g.stato + "\n", headers=h)
+
+
+# ------------------------------------------------------------------------------------------- accesso
+@routes.post("/api/login")
+async def login(request):
+    app = request.app
+    ip = _ip(request)
+    attesa = app["limitatore"].bloccato(ip)
+    if attesa:
+        return J({"ok": False, "errore": f"troppi tentativi: riprova tra {attesa // 60 + 1} minuti"}, status=429)
+    d = await _json(request)
+    acct = app["registro"].verifica(str(d.get("nome", "")), str(d.get("password", "")))
+    if not acct:
+        app["limitatore"].errore(ip)
+        app["stat"].registra(str(d.get("nome", ""))[:40], ip, "accesso", {}, "rifiutato")
+        await asyncio.sleep(1.0)
+        return J({"ok": False, "errore": "nome o password non validi, oppure l'account non è amministratore"}, status=403)
+    app["limitatore"].successo(ip)
+    tok = secrets.token_urlsafe(32)
+    app["sessioni"][_h(tok)] = {"nome": acct.nome, "livello": acct.livello, "scade": time.time() + DURATA_SESSIONE}
+    _salva_sessioni(app)
+    app["stat"].registra(acct.nome, ip, "accesso", {}, "ok")
+    resp = J({"ok": True, "nome": acct.nome, "livello": acct.livello})
+    sicuro = request.secure or request.headers.get("X-Forwarded-Proto") == "https"
+    resp.set_cookie(COOKIE, tok, max_age=DURATA_SESSIONE, httponly=True, samesite="Strict", secure=sicuro)
+    return resp
+
+
+@routes.post("/api/logout")
+async def logout(request):
+    tok = request.cookies.get(COOKIE, "")
+    request.app["sessioni"].pop(_h(tok), None)
+    _salva_sessioni(request.app)
+    resp = J({"ok": True})
+    resp.del_cookie(COOKIE)
+    return resp
+
+
+@routes.get("/api/io")
+async def io(request):
+    u = _utente(request)
+    return J({"ok": bool(u), "nome": u["nome"] if u else None, "livello": u["livello"] if u else None})
+
+
+# ------------------------------------------------------------------------------------------- stato e controllo
+@routes.get("/api/admin/stato")
+async def stato(request):
+    app = request.app
+    g = app["gioco"]
+    out = {"ok": True, "stato": g.stato, "avviato_il": g.avviato_il, "ultimo_codice": g.ultimo_codice,
+           "risorse": g.risorse(), "gioco": None, "ultima_riga": g.n_riga, "arresto_voluto": g.arresto_voluto}
+    if g.stato in ("acceso", "avvio"):
+        st = await app["api"].chiama("stato")
+        if st.get("ok"):
+            out["gioco"] = st
+            app["ultimo_stato"] = st
+            if g.stato == "avvio":
+                g.stato = "acceso"
+    return J(out)
+
+
+@routes.post("/api/admin/avvia")
+async def avvia(request):
+    g = request.app["gioco"]
+    try:
+        await g.avvia()
+        request.app["stat"].avvio()
+        _registra(request, "avvio server", {}, "ok")
+        return J({"ok": True, "messaggio": "server in avvio: il primo avvio compila gli script (1-2 minuti)"})
+    except Exception as e:
+        return J({"ok": False, "errore": str(e)}, status=409)
+
+
+@routes.post("/api/admin/ferma")
+async def ferma(request):
+    g = request.app["gioco"]
+    if not g.acceso:
+        return J({"ok": False, "errore": "il server è già spento"}, status=409)
+    d = await _json(request)
+    avviso = int(d.get("avviso_min", 0) or 0)
+    _registra(request, "arresto server", {"avviso_min": avviso}, "ok")
+    asyncio.create_task(_ferma_con_avviso(request.app, avviso, riavvia=False))
+    return J({"ok": True, "messaggio": "arresto in corso" if not avviso else f"arresto tra {avviso} minuti (i giocatori sono stati avvisati)"})
+
+
+@routes.post("/api/admin/riavvia")
+async def riavvia(request):
+    g = request.app["gioco"]
+    d = await _json(request)
+    avviso = int(d.get("avviso_min", 0) or 0)
+    _registra(request, "riavvio server", {"avviso_min": avviso}, "ok")
+    if not g.acceso:
+        await g.avvia()
+        request.app["stat"].avvio()
+        return J({"ok": True, "messaggio": "server in avvio"})
+    asyncio.create_task(_ferma_con_avviso(request.app, avviso, riavvia=True))
+    return J({"ok": True, "messaggio": "riavvio in corso"})
+
+
+async def _ferma_con_avviso(app, minuti: int, riavvia: bool):
+    g, api = app["gioco"], app["api"]
+    parola = "riavvio" if riavvia else "spegnimento"
+    for resto in range(minuti, 0, -1):
+        if not g.acceso:
+            return
+        await api.chiama("azione", post={"tipo": "annuncio", "testo": f"{parola.capitalize()} del server tra {resto} minut{'o' if resto == 1 else 'i'}. Mettetevi al sicuro!", "colore": 0x22})
+        await asyncio.sleep(60)
+    if g.acceso:
+        await api.chiama("azione", post={"tipo": "annuncio", "testo": f"{parola.capitalize()} del server in corso: il mondo viene salvato.", "colore": 0x22})
+        await asyncio.sleep(2)
+    await g.ferma()
+    if riavvia:
+        await asyncio.sleep(2)
+        await g.avvia()
+        app["stat"].avvio()
+
+
+@routes.post("/api/admin/console")
+async def console_cmd(request):
+    d = await _json(request)
+    cmd = str(d.get("comando", "")).strip()
+    if not cmd:
+        return J({"ok": False, "errore": "comando vuoto"}, status=400)
+    if cmd.lower().startswith(("shutdown", "restart")):
+        return J({"ok": False, "errore": "per spegnere o riavviare usa i pulsanti del pannello"}, status=400)
+    try:
+        await request.app["gioco"].comando(cmd)
+        _registra(request, "console", {"comando": cmd}, "ok")
+        return J({"ok": True})
+    except Exception as e:
+        return J({"ok": False, "errore": str(e)}, status=409)
+
+
+@routes.get("/api/admin/console")
+async def console_log(request):
+    g = request.app["gioco"]
+    dopo = int(request.query.get("dopo", 0) or 0)
+    righe = [r for r in g.righe if r["n"] > dopo]
+    return J({"ok": True, "righe": righe[-1500:], "ultima": g.n_riga})
+
+
+# ------------------------------------------------------------------------------------------- dati e azioni di gioco
+LETTURE = {"giocatori", "personaggio", "account", "mondo", "luoghi", "oggetti-mappa", "pagine", "impostazioni", "prigione"}
+
+
+@routes.get("/api/admin/gioco/{percorso}")
+async def gioco_get(request):
+    p = request.match_info["percorso"]
+    if p not in LETTURE:
+        raise web.HTTPNotFound()
+    return J(await request.app["api"].chiama(p, params=dict(request.query)))
+
+
+@routes.post("/api/admin/azione")
+async def azione(request):
+    d = await _json(request)
+    tipo = str(d.get("tipo", ""))
+    dati = {k: v for k, v in d.items() if v is not None}
+    dati["autore"] = request["utente"]["nome"]
+    r = await request.app["api"].chiama("azione", post=dati)
+    dettagli = {k: v for k, v in dati.items() if k not in ("nuova", "autore", "tipo")}       # mai registrare password
+    _registra(request, tipo, dettagli, "ok" if r.get("ok") else ("errore: " + str(r.get("errore"))))
+    return J(r, status=200 if r.get("ok") else 400)
+
+
+@routes.get("/api/admin/account-offline")
+async def account_offline(request):
+    out = []
+    for a in request.app["registro"].tutti():
+        out.append({"nome": a.nome, "livello": a.livello, "bloccato": a.bloccato, "creato": a.creato,
+                    "ultimo_accesso": a.ultimo, "n_personaggi": a.personaggi})
+    return J({"ok": True, "account": out})
+
+
+# ------------------------------------------------------------------------------------------- statistiche e registro
+PERIODI = {"6h": 6 * 3600, "24h": 86400, "7g": 7 * 86400, "30g": 30 * 86400, "1a": 365 * 86400}
+
+
+@routes.get("/api/admin/statistiche")
+async def statistiche(request):
+    sec = PERIODI.get(request.query.get("periodo", "24h"), 86400)
+    st = request.app["stat"]
+    return J({"ok": True, "serie": st.serie(sec), "riepilogo": st.riepilogo()})
+
+
+@routes.get("/api/admin/registro")
+async def registro(request):
+    return J({"ok": True, "voci": request.app["stat"].registro(300)})
+
+
+@routes.get("/api/admin/sistema")
+async def sistema(request):
+    cfg = request.app["cfg"]
+    du = shutil.disk_usage(cfg["server_dir"])
+    out = {"ok": True, "host": platform.node(), "sistema": platform.platform(), "python": platform.python_version(),
+           "pannello_avviato": request.app["avviato"], "disco_libero_gb": round(du.free / 1e9, 1),
+           "disco_totale_gb": round(du.total / 1e9, 1)}
+    if psutil:
+        vm = psutil.virtual_memory()
+        out.update({"cpu_host": psutil.cpu_percent(None), "ram_host_mb": round(vm.used / 1048576),
+                    "ram_host_tot_mb": round(vm.total / 1048576), "carico": os.getloadavg(),
+                    "avvio_host": int(psutil.boot_time())})
+    saves = os.path.join(cfg["server_dir"], "Saves")
+    try:
+        out["salvataggi_mb"] = round(sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(saves) for f in fs) / 1048576, 1)
+    except OSError:
+        pass
+    return J(out)
+
+
+# ------------------------------------------------------------------------------------------- impostazioni
+def _cfg_path(app):
+    return os.path.join(app["cfg"]["server_dir"], "Data", "pannello-impostazioni.cfg")
+
+
+def _leggi_cfg(app) -> dict:
+    out = {}
+    try:
+        with open(_cfg_path(app), encoding="utf-8") as f:
+            for r in f:
+                r = r.strip()
+                if r and not r.startswith("#") and "=" in r:
+                    k, v = r.split("=", 1)
+                    out[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return out
+
+
+@routes.get("/api/admin/impostazioni")
+async def impostazioni_get(request):
+    app = request.app
+    return J({"ok": True, "catalogo": app["catalogo"], "valori": _leggi_cfg(app)})
+
+
+@routes.post("/api/admin/impostazioni")
+async def impostazioni_post(request):
+    app = request.app
+    d = await _json(request)
+    nuovi = d.get("valori") or {}
+    tipi = {c["nome"]: c["tipo"] for c in app["catalogo"]}
+    attuali = _leggi_cfg(app)
+    cambiati = {}
+    for k, v in nuovi.items():
+        if k not in tipi:
+            return J({"ok": False, "errore": f"impostazione sconosciuta: {k}"}, status=400)
+        if v is None or v == "":
+            if k in attuali:
+                cambiati[k] = None
+                attuali.pop(k)
+            continue
+        t = tipi[k]
+        try:
+            if t == "int":
+                v = str(int(v))
+            elif t == "double":
+                v = repr(float(str(v).replace(",", ".")))
+            elif t == "bool":
+                v = "true" if str(v).lower() in ("true", "1", "si", "sì", "on") else "false"
+            else:
+                v = str(v).replace("\n", " ").strip()
+        except ValueError:
+            return J({"ok": False, "errore": f"valore non valido per {k}"}, status=400)
+        if attuali.get(k) != v:
+            cambiati[k] = v
+            attuali[k] = v
+    with open(_cfg_path(app) + ".tmp", "w", encoding="utf-8") as f:
+        f.write("# Impostazioni scritte dal pannello di amministrazione (chiave=valore). Le chiavi assenti usano il valore del codice.\n")
+        for k in sorted(attuali):
+            f.write(f"{k}={attuali[k]}\n")
+    os.replace(_cfg_path(app) + ".tmp", _cfg_path(app))
+    if app["gioco"].acceso:
+        await app["api"].chiama("ricarica-impostazioni")
+    _registra(request, "impostazioni", cambiati, "ok")
+    return J({"ok": True, "cambiati": cambiati})
+
+
+# ------------------------------------------------------------------------------------------- testi
+def _testi(app) -> dict:
+    sd = app["cfg"]["server_dir"]
+    return {"news": os.path.join(sd, "Info", "News.txt"), "regole": os.path.join(sd, "Info", "Rules.txt"),
+            "guida": os.path.join(sd, "Data", "Guida")}
+
+
+@routes.get("/api/admin/testi")
+async def testi_get(request):
+    t = _testi(request.app)
+    def leggi(p):
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                return f.read().replace("\r\n", "\n")
+        except OSError:
+            return ""
+    guida = []
+    if os.path.isdir(t["guida"]):
+        for n in sorted(os.listdir(t["guida"])):
+            if n.endswith(".txt"):
+                guida.append({"file": n, "testo": leggi(os.path.join(t["guida"], n))})
+    return J({"ok": True, "news": leggi(t["news"]), "regole": leggi(t["regole"]), "guida": guida})
+
+
+@routes.post("/api/admin/testi")
+async def testi_post(request):
+    t = _testi(request.app)
+    d = await _json(request)
+    scritti = []
+    def scrivi(p, testo):
+        with open(p + ".tmp", "w", encoding="utf-8", newline="\r\n") as f:
+            f.write(str(testo).replace("\r\n", "\n"))
+        os.replace(p + ".tmp", p)
+    for chiave in ("news", "regole"):
+        if chiave in d:
+            scrivi(t[chiave], d[chiave]); scritti.append(chiave)
+    for g in d.get("guida") or []:
+        nome = os.path.basename(str(g.get("file", "")))
+        if not nome.endswith(".txt"):
+            continue
+        os.makedirs(t["guida"], exist_ok=True)
+        scrivi(os.path.join(t["guida"], nome), g.get("testo", "")); scritti.append("guida/" + nome)
+    _registra(request, "testi", {"file": scritti}, "ok")
+    return J({"ok": True, "scritti": scritti, "nota": "il messaggio del giorno si aggiorna subito; la guida in gioco con [guida ricarica o al riavvio"})
+
+
+# ------------------------------------------------------------------------------------------- backup
+@routes.get("/api/admin/backup")
+async def backup_elenco(request):
+    return J({"ok": True, "backup": request.app["backup"].elenco(), "cartella": request.app["cfg"]["backup_dir"]})
+
+
+@routes.post("/api/admin/backup")
+async def backup_crea(request):
+    app = request.app
+    if app["gioco"].acceso:
+        r = await app["api"].chiama("azione", post={"tipo": "salva"})
+        if not r.get("ok"):
+            return J({"ok": False, "errore": "salvataggio non riuscito: " + str(r.get("errore"))}, status=409)
+        await asyncio.sleep(3)
+    loop = asyncio.get_running_loop()
+    nome = await loop.run_in_executor(None, app["backup"].crea, "pannello")
+    _registra(request, "backup", {"nome": nome}, "ok")
+    return J({"ok": True, "nome": nome})
+
+
+@routes.post("/api/admin/backup/ripristina")
+async def backup_ripristina(request):
+    app = request.app
+    if app["gioco"].acceso:
+        return J({"ok": False, "errore": "spegni il server prima di ripristinare un backup"}, status=409)
+    d = await _json(request)
+    try:
+        loop = asyncio.get_running_loop()
+        parcheggio = await loop.run_in_executor(None, app["backup"].ripristina, str(d.get("nome", "")))
+    except Exception as e:
+        return J({"ok": False, "errore": str(e)}, status=400)
+    _registra(request, "ripristino backup", {"nome": d.get("nome"), "salvataggi_precedenti": parcheggio}, "ok")
+    return J({"ok": True, "messaggio": f"backup ripristinato; i salvataggi precedenti sono in {parcheggio}"})
+
+
+@routes.get("/api/admin/backup/scarica/{nome}")
+async def backup_scarica(request):
+    try:
+        p = request.app["backup"].percorso(request.match_info["nome"])
+    except FileNotFoundError:
+        raise web.HTTPNotFound()
+    return web.FileResponse(p, headers={"Content-Disposition": f'attachment; filename="{os.path.basename(p)}"'})
+
+
+# ------------------------------------------------------------------------------------------- segnaposti sulla mappa
+TIPI_SEGNAPOSTO = {"interesse", "evento", "pericolo", "tesoro", "dungeon", "citta", "portale", "missione", "problema", "nota"}
+
+
+def _segnaposti_path(app):
+    return os.path.join(app["cfg"].data_dir, "segnaposti.json")
+
+
+def _leggi_segnaposti(app) -> list:
+    try:
+        with open(_segnaposti_path(app), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def _scrivi_segnaposti(app, lista):
+    tmp = _segnaposti_path(app) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(lista, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, _segnaposti_path(app))
+
+
+def _campi_segnaposto(d: dict, base: dict) -> dict:
+    out = dict(base)
+    for k in ("mappa", "x", "y", "raggio"):
+        if k in d:
+            out[k] = int(float(d[k]))
+    for k, lim in (("titolo", 80), ("nota", 2000)):
+        if k in d:
+            out[k] = str(d[k]).strip()[:lim]
+    if "tipo" in d:
+        out["tipo"] = str(d["tipo"])
+    if out.get("tipo") not in TIPI_SEGNAPOSTO:
+        raise ValueError("tipo di segnaposto sconosciuto")
+    if not out.get("titolo"):
+        raise ValueError("il titolo è obbligatorio")
+    out["raggio"] = max(0, min(2000, out.get("raggio", 0)))
+    return out
+
+
+@routes.get("/api/admin/segnaposti")
+async def segnaposti_elenco(request):
+    return J({"ok": True, "segnaposti": _leggi_segnaposti(request.app)})
+
+
+@routes.post("/api/admin/segnaposti")
+async def segnaposti_crea(request):
+    app = request.app
+    d = await _json(request)
+    try:
+        s = _campi_segnaposto(d, {"id": secrets.token_hex(6), "autore": request["utente"]["nome"], "creato": int(time.time()),
+                                  "titolo": "", "nota": "", "raggio": 0})
+        if "mappa" not in s or "x" not in s or "y" not in s:
+            raise ValueError("posizione mancante")
+    except (ValueError, TypeError) as e:
+        return J({"ok": False, "errore": str(e)}, status=400)
+    lista = _leggi_segnaposti(app)
+    lista.append(s)
+    _scrivi_segnaposti(app, lista)
+    _registra(request, "segnaposto creato", {"titolo": s["titolo"], "mappa": s["mappa"], "x": s["x"], "y": s["y"]}, "ok")
+    return J({"ok": True, "segnaposto": s})
+
+
+@routes.post("/api/admin/segnaposti/{id}")
+async def segnaposti_modifica(request):
+    app = request.app
+    d = await _json(request)
+    lista = _leggi_segnaposti(app)
+    i = next((n for n, s in enumerate(lista) if s["id"] == request.match_info["id"]), None)
+    if i is None:
+        return J({"ok": False, "errore": "segnaposto non trovato"}, status=404)
+    if d.get("elimina"):
+        s = lista.pop(i)
+        _scrivi_segnaposti(app, lista)
+        _registra(request, "segnaposto eliminato", {"titolo": s["titolo"]}, "ok")
+        return J({"ok": True})
+    try:
+        s = _campi_segnaposto(d, lista[i])
+    except (ValueError, TypeError) as e:
+        return J({"ok": False, "errore": str(e)}, status=400)
+    s["modificato"], s["modificato_da"] = int(time.time()), request["utente"]["nome"]
+    lista[i] = s
+    _scrivi_segnaposti(app, lista)
+    _registra(request, "segnaposto modificato", {"titolo": s["titolo"]}, "ok")
+    return J({"ok": True, "segnaposto": s})
+
+
+# ------------------------------------------------------------------------------------------- ciclo di fondo
+async def campionatore(app):
+    g, api, st = app["gioco"], app["api"], app["stat"]
+    era_acceso = False
+    while True:
+        try:
+            if g.acceso and g.stato == "acceso":
+                s = await api.chiama("stato")
+                if s.get("ok"):
+                    app["ultimo_stato"] = s
+                    st.campione(s, g.risorse())
+                    gg = await api.chiama("giocatori")
+                    if gg.get("ok"):
+                        st.aggiorna_sessioni(gg["giocatori"])
+                era_acceso = True
+            elif era_acceso and not g.acceso:
+                st.chiudi_tutto()
+                st.fine_avvio(g.ultimo_codice, g.arresto_voluto)
+                app["ultimo_stato"] = None
+                era_acceso = False
+        except Exception:
+            log.exception("campionatore")
+        await asyncio.sleep(app["cfg"]["campionamento_s"] if g.acceso else 5)
+
+
+async def all_avvio(app):
+    app["avviato"] = int(time.time())
+    app["fifo_task"] = asyncio.create_task(app["gioco"].ascolta_fifo())
+    app["camp_task"] = asyncio.create_task(campionatore(app))
+    # riprende il server se il pannello era stato riavviato con il gioco acceso (non dopo un riavvio della macchina)
+    flag = os.path.join(app["cfg"].data_dir, "riprendi")
+    if os.path.exists(flag):
+        try:
+            ts = float(open(flag).read().strip() or 0)
+        except ValueError:
+            ts = 0
+        os.remove(flag)
+        boot = psutil.boot_time() if psutil else 0
+        if ts > boot:
+            log.info("riprendo il server di gioco acceso prima del riavvio del pannello")
+            await app["gioco"].avvia()
+            app["stat"].avvio()
+
+
+async def alla_chiusura(app):
+    g = app["gioco"]
+    if g.acceso:
+        with open(os.path.join(app["cfg"].data_dir, "riprendi"), "w") as f:
+            f.write(str(time.time()))
+        await g.ferma()
+        app["stat"].fine_avvio(g.ultimo_codice, True)
+    app["stat"].chiudi_tutto()
+    for k in ("fifo_task", "camp_task"):
+        if app.get(k):
+            app[k].cancel()
+    try:    # sblocca il thread fermo in lettura sulla FIFO, altrimenti la chiusura resta in attesa
+        fd = os.open(app["cfg"]["fifo"], os.O_WRONLY | os.O_NONBLOCK)
+        os.close(fd)
+    except OSError:
+        pass
+    if app["api"].sessione:
+        await app["api"].sessione.close()
+
+
+def crea_app(config_path: str) -> web.Application:
+    cfg = Config(config_path)
+    app = web.Application(middlewares=[protezione], client_max_size=4 * 1024 * 1024)
+    app["cfg"] = cfg
+    app["gioco"] = Gioco(cfg)
+    app["api"] = ApiGioco(cfg, app["gioco"])
+    app["stat"] = Statistiche(cfg)
+    app["gioco"].su_avvio = app["stat"].avvio
+    app["backup"] = Backup(cfg)
+    app["registro"] = auth.Registro(cfg["server_dir"])
+    app["limitatore"] = auth.Limitatore()
+    app["ultimo_stato"] = None
+    try:
+        with open(_sessioni_path(app)) as f:
+            app["sessioni"] = json.load(f)
+    except (OSError, ValueError):
+        app["sessioni"] = {}
+    with open(os.path.join(cfg.base, "impostazioni-meta.json"), encoding="utf-8") as f:
+        app["catalogo"] = json.load(f)
+    app.add_routes(routes)
+    app.router.add_static("/static/", os.path.join(cfg.base, "static"))
+    if os.path.isdir(cfg.mappe_dir):
+        app.router.add_static("/mappe/", cfg.mappe_dir)
+    app.on_startup.append(all_avvio)
+    app.on_shutdown.append(alla_chiusura)
+    return app

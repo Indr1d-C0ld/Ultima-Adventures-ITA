@@ -1,0 +1,806 @@
+[
+ {
+  "nome": "EnableLagConsoleDiagnostics",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": "Set true to show live [Lag] diagnostics in the server console."
+ },
+ {
+  "nome": "ServerName",
+  "tipo": "string",
+  "predefinito": "Ultima Adventures",
+  "descrizione": "THE NAME OF YOUR SERVER DON'T MAKE THE NAME LONGER THAN THE CHARACTERS BELOW OR IT GETS CUT OFF"
+ },
+ {
+  "nome": "AllowSaveFunction",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": "THIS ALLOWS PLAYERS TO SAVE THE SERVER WITH THE [save COMMAND AND THAT COMMAND IS THEN LISTED IN THEIR HELP SECTION WARNING: MUTLTIPLE SAVE COMMANDS, HAPPENING AT ONCE, CAN CORRUPT THE SAVED GAME FILES THIS IS RECOMMENDED FOR SINGLE PLAYER GAMES...WHERE YOU PERHAPS SET THE ServerSaveMinutes TO A REALLY HIGH VALUE TO AVOID INTERFERENCE IF YOU PLAY THIS GAME ON A PORTABLE USB DRIVE, SERVER SAVE TIMES CAN BE UP TO 60 SECONDS SO TURNING OFF THE AUTO SAVE AND USING THIS OPTION CAN AVOID THE SUDDEN WAIT TIMES FOR SAVES IN THOSE SCENARIOS AS THE PLAYER CAN CHOOSE WHEN TO DO IT"
+ },
+ {
+  "nome": "ClientVersion",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "ServerSaveMinutes",
+  "tipo": "double",
+  "predefinito": 20.0,
+  "descrizione": "HOW MANY MINUTES BETWEEN AUTOMATIC SERVER SAVES"
+ },
+ {
+  "nome": "SaveOnCharacterLogout",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": "THIS IS HELPFUL IN SINGLE PLAYER MODE, WHERE THE GAME WILL SAVE AS SOON AS YOU LOG OUT YOUR CHARACTER"
+ },
+ {
+  "nome": "PersistentBlackjack",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "IF YOU HAVE CUSTOM SETTINGS FOR YOUR BLACKJACK TABLES THEN SETTING THIS TO true WILL KEEP YOUR TABLES IN PLACE EVEN AFTER YOU DO A [buildworld COMMAND"
+ },
+ {
+  "nome": "OpenBasements",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "FloorTrapTrigger",
+  "tipo": "int",
+  "predefinito": 35,
+  "descrizione": "THERE ARE MANY HIDDEN TRAPS ON THE FLOOR. THE VALUE BELOW IS THE PERCENT CHANCE THAT A PLAYER WALKING OVER ONE AUTOMATICALLY *AVOIDS* IT (see HiddenTrap.CheckTrapAvoidance): 0 = TRAPS ALWAYS GET A CHANCE TO TRIGGER, 100 = THEY NEVER TRIGGER."
+ },
+ {
+  "nome": "GetUnidentifiedChance",
+  "tipo": "int",
+  "predefinito": 40,
+  "descrizione": "CHANCE THAT ITEMS ARE UNIDENTIFIED IF YOU SET THIS VERY LOW, THEN ITEM IDENTIFICATION STARTS TO BECOME A USELESS SKILL"
+ },
+ {
+  "nome": "NoMacroing",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": "SOME SKILLS ARE MEANT TO BE WORKED ACTIVELY BY THE PLAYER THIS SETS THE TONE FOR GAME DIFFICULTY AND CHARACTER DEVELOPMENT SETTING THE BELOW TO FALSE WILL IGNORE THIS FEATURE OF THE GAME"
+ },
+ {
+  "nome": "GetTimeBetweenQuests",
+  "tipo": "int",
+  "predefinito": 1,
+  "descrizione": "MINUTES"
+ },
+ {
+  "nome": "GetTimeBetweenArtifactQuests",
+  "tipo": "int",
+  "predefinito": 2880,
+  "descrizione": "MINUTES"
+ },
+ {
+  "nome": "CursedVariantsInSosaria",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInLodoria",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInDarkMoor",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInSerpentIsland",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInIslesOfDread",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInSavagedEmpire",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInMidlands",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInUnderworld",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInGaia",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CursedVariantsInAszuna",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": ""
+ },
+ {
+  "nome": "CreaturesDetectHidden",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "IF TRUE, ALL CREATURES WILL HAVE SOME FORM OF DETECT HIDDEN SKILL THAT IS BASED ON THEIR CREATURE LEVEL. THIS MAKES THE STEALTHY THIEVES HAVE MORE OF A CHALLENGE WHEN THEY ARE TOMB RAIDING"
+ },
+ {
+  "nome": "NoMountsInCertainRegions",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "PLAYER MOUNTS GET STABLED WHEN THEY GO IN CERTAIN AREAS LIKE DUNGEONS OR CAVES THEY WILL REMOUNT THEM WHEN THEY LEAVE THESE AREAS SET TO false IF YOU DO NOT WANT TO LIMIT WHERE THEY TAKE MOUNTS KEEP IN MIND THAT HAVING NO MOUNTS IN DUNGEONS DOES INCREASE THE DIFFICULTY"
+ },
+ {
+  "nome": "AllowAlienChoice",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": "THERE IS A PLAY STYLE WHERE ONE CAN CHOOSE TO ENTER A TRANSPORTER AND BE A CHARACTER THAT CRASHD HERE FROM ANOTHER WORLD. THIS GIVES THEM THE ABILITY TO GRANDMASTER 40 SKILLS BUT THEY BEGIN THE THE GAME WITH NO GOLD OR ANY SKILLS. THEY WILL ALSO SUFFER: 4X GUILD FEES 3X RESURRECTION FEES SUFFER DOUBLE STAT/FAME/KARMA/SKILL LOSS ON DEATH WITH NO TRIBUTE SUFFER NORMAL STAT/FAME/KARMA/SKILL LOSS ON DEATH WITH TRIBUTE"
+ },
+ {
+  "nome": "AnnounceTrapSaves",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "IF SET TO TRUE, THEN CHARACTERS WILL HAVE AN ANNOUNCEMENT WHEN THEY MAKE A SAVING THROW AGAINST A PARTICULAR HIDDEN FLOOR TRAP. OTHERWISE, THEY WILL NEVER KNOW THEY AVOIDED IT."
+ },
+ {
+  "nome": "HiddenChestDifficultyDefault",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": "BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR HIDDEN CHESTS WHEN NO SPECIFIC SETTING IS FOUND"
+ },
+ {
+  "nome": "HiddenChestDifficultySosaria",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyMoonOfLuna",
+  "tipo": "double",
+  "predefinito": 1.3,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyAmbrosia",
+  "tipo": "double",
+  "predefinito": 1.35,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyUmberVeil",
+  "tipo": "double",
+  "predefinito": 1.3,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyBottleWorldOfKuldar",
+  "tipo": "double",
+  "predefinito": 1.4,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyLodoria",
+  "tipo": "double",
+  "predefinito": 1.4,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyDarkMoor",
+  "tipo": "double",
+  "predefinito": 1.45,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultySerpentIsland",
+  "tipo": "double",
+  "predefinito": 1.4,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyIslesOfDread",
+  "tipo": "double",
+  "predefinito": 1.35,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultySavagedEmpire",
+  "tipo": "double",
+  "predefinito": 1.4,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyUnderworld",
+  "tipo": "double",
+  "predefinito": 1.5,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyMidlands",
+  "tipo": "double",
+  "predefinito": 1.4,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyGaia",
+  "tipo": "double",
+  "predefinito": 1.3,
+  "descrizione": ""
+ },
+ {
+  "nome": "HiddenChestDifficultyAszuna",
+  "tipo": "double",
+  "predefinito": 1.35,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyDefault",
+  "tipo": "double",
+  "predefinito": 1.2,
+  "descrizione": "BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR SPAWNER CHESTS WHEN NO SPECIFIC SETTING IS FOUND"
+ },
+ {
+  "nome": "SpawnedChestDifficultySosaria",
+  "tipo": "double",
+  "predefinito": 1.2,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyMoonOfLuna",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyAmbrosia",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyUmberVeil",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyBottleWorldOfKuldar",
+  "tipo": "double",
+  "predefinito": 1.3,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyLodoria",
+  "tipo": "double",
+  "predefinito": 1.35,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyDarkMoor",
+  "tipo": "double",
+  "predefinito": 1.4,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultySerpentIsland",
+  "tipo": "double",
+  "predefinito": 1.3,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyIslesOfDread",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultySavagedEmpire",
+  "tipo": "double",
+  "predefinito": 1.35,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyUnderworld",
+  "tipo": "double",
+  "predefinito": 1.45,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyMidlands",
+  "tipo": "double",
+  "predefinito": 1.35,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyGaia",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpawnedChestDifficultyAszuna",
+  "tipo": "double",
+  "predefinito": 1.3,
+  "descrizione": ""
+ },
+ {
+  "nome": "IdentifyItemsOnlyInPack",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": "IF SET TO TRUE, THEN CHARACTERS HAVE TO PUT UNIDENTIFIED ITEMS IN THEIR PACK TO IDENTIFY THEM IF SET TO FALSE, THEN CHARACTERS CAN IDENITIFY ITEMS THEY ARE ABLE TO DOUBLE CLICK THIS OPTION IS ONLY PROVIDED IF YOU NEED THE SECURITY OF MULTI-PLAYER ENVIRONMENTS"
+ },
+ {
+  "nome": "SpellDamageIncreaseVsMonsters",
+  "tipo": "int",
+  "predefinito": 300,
+  "descrizione": ""
+ },
+ {
+  "nome": "SpellDamageIncreaseVsPlayers",
+  "tipo": "int",
+  "predefinito": 100,
+  "descrizione": ""
+ },
+ {
+  "nome": "SoulForceCap",
+  "tipo": "int",
+  "predefinito": 50000,
+  "descrizione": ""
+ },
+ {
+  "nome": "SoulForceMin",
+  "tipo": "int",
+  "predefinito": 1000,
+  "descrizione": ""
+ },
+ {
+  "nome": "FameCap",
+  "tipo": "int",
+  "predefinito": 15000,
+  "descrizione": ""
+ },
+ {
+  "nome": "StatBonusCap",
+  "tipo": "int",
+  "predefinito": 115,
+  "descrizione": ""
+ },
+ {
+  "nome": "KarmaMax",
+  "tipo": "int",
+  "predefinito": 15000,
+  "descrizione": ""
+ },
+ {
+  "nome": "KarmaMin",
+  "tipo": "int",
+  "predefinito": -15000,
+  "descrizione": ""
+ },
+ {
+  "nome": "BardSongMinDurationCap",
+  "tipo": "int",
+  "predefinito": 5,
+  "descrizione": ""
+ },
+ {
+  "nome": "RunRoutinesAtStartup",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "THE SERVER HAS SOME SELF-CLEANING AND SELF-SUSTAINING SCRIPTS IT RUNS EVERY HOUR, 3 HOURS, & 24 HOURS IF YOU RUN A 24x7 SERVER, YOU CAN SET THE BELOW TO false SINCE YOUR SERVER WILL RUN THESE AT THOSE TIMES IF YOU PLAY SINGLE PLAYER, AND YOU TURN THE SERVER ON/OFF AS REQUIRED, THEN SET THIS TO true SO THESE ROUTINES AT LEAST RUN FOR YOU"
+ },
+ {
+  "nome": "WyrmBody",
+  "tipo": "int",
+  "predefinito": 723,
+  "descrizione": "THIS IS WHAT WYRMS LOOK LIKE IN THE GAME...IF YOU WANT A DIFFERENT APPEARANCE THEN CHANGE THIS VALUE"
+ },
+ {
+  "nome": "GoodVsEvil",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "THERE ARE CREATURES WITH PURPLE NAMES THAT FIGHT EVIL. THIS MEANS CRIMINALS, MURDERERS, OR THOSE WITH NEGATIVE KARMA THEY WILL ATTACH OTHER PLAYER CHARACTER BUT SETTING THIS VALUE TO TRUE WILL ALSO HAVE THEM ATTACK EVIL MONSTERS THEY ARE NEAR THOSE THAT ATTACK EVIL ATTACK THOSE WITH -2500 KARMA OR LOWER IF YOU FIND THAT THESE GOODY-GOODY CREATURES ARE FIGHTING OTHER CREATURES TOO MUCH IN YOUR VIRTUAL WORLD, SET THIS TO FALSE CREATURES THAT KILL EACH OTHER IN THESE SIMULATED CONFLICTS WILL HAVE THE CORPSES DELETE UPON DEATH SO PLAYERS DO NOT BENEFIT FROM FREE TREASURE NO MATTER THIS SETTING, SUCH GOODY-GOODY CREATURES WILL ATTACK OTHER PLAYER CHARACTERS THAT FALL WITHIN THE CRITERIA NOTED"
+ },
+ {
+  "nome": "FriendsAvoidHeels",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "IF true, FOLLOWERS WILL HAVE A MORE RANDOM PATTERN WHEN FOLLOWING YOU, INSTEAD OF ALWAYS STACKED ON TOP OF EACH OTHER"
+ },
+ {
+  "nome": "FriendsGuardFriends",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "IF true, FOLLOWERS WILL NOT ONLY GUARD YOU...BUT ALSO YOUR OTHER FOLLOWERS AND ATTACK THOSE THAT YOUR GROUP ATTACKS"
+ },
+ {
+  "nome": "BoatDecay",
+  "tipo": "int",
+  "predefinito": 30,
+  "descrizione": "HOW MANY DAYS A BOAT WILL LAST BEFORE IT DECAYS, WHERE USING IT REFRESHES THE TIME"
+ },
+ {
+  "nome": "HomeDecay",
+  "tipo": "double",
+  "predefinito": 60.0,
+  "descrizione": "HOW MANY DAYS A HOUSE WILL LAST BEFORE IT DECAYS, WHERE USING IT REFRESHES THE TIME"
+ },
+ {
+  "nome": "TownHousesDecay",
+  "tipo": "bool",
+  "predefinito": false,
+  "descrizione": "DO TOWN HOUSES DECAY IN YOUR GAME AT ALL?"
+ },
+ {
+  "nome": "LawnsAllowed",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "HousesPerAccount",
+  "tipo": "int",
+  "predefinito": -1,
+  "descrizione": "HOW MANY HOUSES CAN ONE ACCOUNT HAVE, WHERE -1 IS NOT LIMIT"
+ },
+ {
+  "nome": "EnableDungeonSoundEffects",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "DO THE DUNGEONS HAVE RANDOM SOUND EFFECTS?"
+ },
+ {
+  "nome": "EnableAmbientSoundEffects",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "DO THE DUNGEONS HAVE RANDOM SOUND EFFECTS?"
+ },
+ {
+  "nome": "NewMounts",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "If enabled, will keep the mount body and will be extended for more mounts later"
+ },
+ {
+  "nome": "buysellcontext",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "QoL: menu contestuali Compra/Vendi sui mercanti attivi do you want vendors to have clickable context menus for buy/sell? (comment one OR the other)"
+ },
+ {
+  "nome": "skillcap",
+  "tipo": "int",
+  "predefinito": 25000,
+  "descrizione": "This server can accomodate unlimited skillcap.  What should a NEW CHARACTER's skillcap be?"
+ },
+ {
+  "nome": "skillcapbarbaric",
+  "tipo": "int",
+  "predefinito": 100000,
+  "descrizione": "Skill cap for Barbaric characters"
+ },
+ {
+  "nome": "skillcapwanted",
+  "tipo": "int",
+  "predefinito": 100000,
+  "descrizione": "Skill cap for Wanted characters"
+ },
+ {
+  "nome": "skillcapalien",
+  "tipo": "int",
+  "predefinito": 100000,
+  "descrizione": "Skill cap for Alien characters"
+ },
+ {
+  "nome": "newstatcap",
+  "tipo": "int",
+  "predefinito": 250,
+  "descrizione": "This server can accomodate unlimited statcap.  What should a NEW CHARACTER's statcap be?"
+ },
+ {
+  "nome": "powerscrolllevel",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "return false; this sets whether you need to use a +5 powerscroll before using a +10, and +10 before using a +15, etc."
+ },
+ {
+  "nome": "RegenHitsCap",
+  "tipo": "int",
+  "predefinito": 18,
+  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs"
+ },
+ {
+  "nome": "RegenManaCap",
+  "tipo": "int",
+  "predefinito": 18,
+  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs"
+ },
+ {
+  "nome": "RegenStamCap",
+  "tipo": "int",
+  "predefinito": 24,
+  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs"
+ },
+ {
+  "nome": "SpellDamage",
+  "tipo": "int",
+  "predefinito": 300,
+  "descrizione": ""
+ },
+ {
+  "nome": "ReflectDamageCap",
+  "tipo": "int",
+  "predefinito": 200,
+  "descrizione": ""
+ },
+ {
+  "nome": "LowerReagentCostCap",
+  "tipo": "int",
+  "predefinito": 100,
+  "descrizione": ""
+ },
+ {
+  "nome": "LowerManaCostCap",
+  "tipo": "int",
+  "predefinito": 90,
+  "descrizione": ""
+ },
+ {
+  "nome": "LuckCap",
+  "tipo": "int",
+  "predefinito": 4000,
+  "descrizione": ""
+ },
+ {
+  "nome": "BandageSpeedMin",
+  "tipo": "double",
+  "predefinito": 3.0,
+  "descrizione": ""
+ },
+ {
+  "nome": "MinimumSwingDelaySeconds",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "SwingSpeedCap",
+  "tipo": "int",
+  "predefinito": 100,
+  "descrizione": ""
+ },
+ {
+  "nome": "HitChanceCap",
+  "tipo": "int",
+  "predefinito": 45,
+  "descrizione": ""
+ },
+ {
+  "nome": "DefendChanceCap",
+  "tipo": "int",
+  "predefinito": 45,
+  "descrizione": ""
+ },
+ {
+  "nome": "CastSpeedCap",
+  "tipo": "int",
+  "predefinito": 2,
+  "descrizione": ""
+ },
+ {
+  "nome": "PhylacterySkillStatGainCap",
+  "tipo": "int",
+  "predefinito": 14,
+  "descrizione": ""
+ },
+ {
+  "nome": "CastRecoveryCap",
+  "tipo": "int",
+  "predefinito": 6,
+  "descrizione": ""
+ },
+ {
+  "nome": "DamageIncreaseCap",
+  "tipo": "int",
+  "predefinito": 300,
+  "descrizione": ""
+ },
+ {
+  "nome": "WeaponSpeedCap",
+  "tipo": "int",
+  "predefinito": 100,
+  "descrizione": ""
+ },
+ {
+  "nome": "curseincrease",
+  "tipo": "int",
+  "predefinito": 3000,
+  "descrizione": "base for balancelevel calculation - higher means quicker increases, lower for less"
+ },
+ {
+  "nome": "DamageToPets",
+  "tipo": "double",
+  "predefinito": 1.0,
+  "descrizione": ""
+ },
+ {
+  "nome": "CriticalToPets",
+  "tipo": "int",
+  "predefinito": 0,
+  "descrizione": ""
+ },
+ {
+  "nome": "AllowFreePVPlacement",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "If enabled, Player Vendors can be placed anywhere on the map except in other player's houses and in private houses"
+ },
+ {
+  "nome": "BalanceGoldSwing",
+  "tipo": "double",
+  "predefinito": 10.0,
+  "descrizione": "punti percentuali di oro in più/in meno agli estremi"
+ },
+ {
+  "nome": "BalanceMonsterSwing",
+  "tipo": "double",
+  "predefinito": 0.2,
+  "descrizione": "variazione relativa dei punti ferita dei mostri agli estremi"
+ },
+ {
+  "nome": "BeginnerProtectionEnabled",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "BeginnerProtectionHours",
+  "tipo": "double",
+  "predefinito": 20.0,
+  "descrizione": "ore di gioco del personaggio"
+ },
+ {
+  "nome": "BeginnerProtectionSkillPoints",
+  "tipo": "int",
+  "predefinito": 300,
+  "descrizione": "punti abilità totali"
+ },
+ {
+  "nome": "RestedInspirationEnabled",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "RestMinutesPerInspirationMinute",
+  "tipo": "double",
+  "predefinito": 4.0,
+  "descrizione": "4 min di riposo = 1 min di ispirazione"
+ },
+ {
+  "nome": "MaxInspirationMinutes",
+  "tipo": "double",
+  "predefinito": 120.0,
+  "descrizione": "massimo accumulabile"
+ },
+ {
+  "nome": "InspirationGainMultiplier",
+  "tipo": "double",
+  "predefinito": 2.0,
+  "descrizione": "probabilità di guadagno x2 mentre si è ispirati"
+ },
+ {
+  "nome": "VarietyBonusEnabled",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "VarietyWindowMinutes",
+  "tipo": "double",
+  "predefinito": 30.0,
+  "descrizione": ""
+ },
+ {
+  "nome": "VarietySkillsNeeded",
+  "tipo": "int",
+  "predefinito": 4,
+  "descrizione": ""
+ },
+ {
+  "nome": "VarietyGainMultiplier",
+  "tipo": "double",
+  "predefinito": 1.25,
+  "descrizione": ""
+ },
+ {
+  "nome": "SoftenHighSkillGains",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": ""
+ },
+ {
+  "nome": "StatGainDelayMinutes",
+  "tipo": "double",
+  "predefinito": 10.0,
+  "descrizione": ""
+ },
+ {
+  "nome": "TrainerMaxSkill",
+  "tipo": "double",
+  "predefinito": 50.0,
+  "descrizione": ""
+ },
+ {
+  "nome": "AutoAccountCreation",
+  "tipo": "bool",
+  "predefinito": true,
+  "descrizione": "Crea automaticamente un account al primo accesso con un nome nuovo"
+ },
+ {
+  "nome": "MaxAccountsPerIP",
+  "tipo": "int",
+  "predefinito": 10,
+  "descrizione": "Numero massimo di account creabili dallo stesso indirizzo IP"
+ },
+ {
+  "nome": "PrigioneMappa",
+  "tipo": "int",
+  "predefinito": 3,
+  "descrizione": "Map ID of the staff jail (3 = Serpent Island)"
+ },
+ {
+  "nome": "PrigioneX",
+  "tipo": "int",
+  "predefinito": 1960,
+  "descrizione": "Jail cell X"
+ },
+ {
+  "nome": "PrigioneY",
+  "tipo": "int",
+  "predefinito": 1326,
+  "descrizione": "Jail cell Y"
+ },
+ {
+  "nome": "PrigioneAreaX",
+  "tipo": "int",
+  "predefinito": 1946,
+  "descrizione": "Jail area left"
+ },
+ {
+  "nome": "PrigioneAreaY",
+  "tipo": "int",
+  "predefinito": 1310,
+  "descrizione": "Jail area top"
+ },
+ {
+  "nome": "PrigioneAreaLarghezza",
+  "tipo": "int",
+  "predefinito": 27,
+  "descrizione": "Jail area width"
+ },
+ {
+  "nome": "PrigioneAreaAltezza",
+  "tipo": "int",
+  "predefinito": 25,
+  "descrizione": "Jail area height"
+ }
+]

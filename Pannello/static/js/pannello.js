@@ -254,7 +254,7 @@ PAGINE.panoramica = {
     const controllo = `<div class="card" style="grid-column:1/-1">
       <div class="riga fra">
         <div><div style="font:600 22px var(--serif)">${esc(g?.nome || "Ultima Adventures")}</div>
-          <div class="muted">${acceso ? `Acceso da ${durata(r.avviato_il ? Date.now() / 1000 - r.avviato_il : g?.uptime_s)} · ${num(g?.online)} giocatori online` : r.stato === "avvio" ? "Avvio in corso: compilazione degli script e caricamento del mondo (1-2 minuti)…" : r.stato === "arresto" ? "Arresto in corso: salvataggio del mondo…" : "Il server di gioco è spento. I giocatori non possono collegarsi finché non lo avvii."}</div></div>
+          <div class="muted">${acceso ? `Acceso da ${durata(r.avviato_il ? Date.now() / 1000 - r.avviato_il : g?.uptime_s)} · ${num(g?.online)} giocatori online` : r.stato === "avvio" ? "Avvio in corso: compilazione degli script e caricamento del mondo (1-2 minuti)…" : r.stato === "arresto" ? "Arresto in corso: salvataggio del mondo…" : "Il server di gioco è spento: i giocatori non possono collegarsi. Si riaccende con «Avvia il server» o al prossimo avvio del pannello."}</div></div>
         <div class="azioni">
           ${acceso || transit ? "" : `<button class="btn verde" id="b-avvia">▶ Avvia il server</button>`}
           ${acceso ? `<button class="btn" id="b-salva">Salva il mondo</button><button class="btn" id="b-annuncio">Annuncio</button><button class="btn" id="b-riavvia">↻ Riavvia</button><button class="btn rosso" id="b-ferma">■ Spegni</button>` : ""}

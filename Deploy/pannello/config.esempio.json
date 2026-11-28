@@ -10,6 +10,7 @@
   "backup_da_tenere": 20,
   "campionamento_s": 60,
   "stop_timeout_s": 150,
+  "avvio_automatico": true,
   "riavvio_automatico": true,
   "indirizzo_pubblico": "nome.dyndns.esempio"
 }

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Installa (o aggiorna) il pannello di amministrazione di Ultima Adventures su un server Debian
 # già installato con server-debian/installa-server.sh (servizio, utente 'ultima', /opt/ultima-adventures).
-# Dopo l'installazione il server di gioco NON parte più da solo: si accende dal pannello.
+# Il server di gioco diventa un processo del pannello: parte con lui (anche al boot) e si riavvia da solo dopo
+# un crash. Con "avvio_automatico": false in config.json si accende invece a richiesta dal pannello.
 # Uso:  sudo ./installa-pannello.sh  [pannello.tar.gz]  [indirizzo-pubblico]
 # Il pacchetto si crea con crea-pacchetto.sh. Il pannello sarà su https://<indirizzo>/ultima-admin/ (Apache).
 set -euo pipefail
@@ -86,7 +87,7 @@ systemctl is-active -q ultima-pannello && echo "Pannello attivo." || { echo "Il 
 echo
 echo "Fatto."
 echo "  Pannello:  https://$INDIRIZZO/ultima-admin/   (accesso con un account del gioco di livello Administrator)"
-echo "  Il server di gioco è SPENTO: si accende dal pannello (Panoramica → Avvia il server)."
+echo "  Il server di gioco parte insieme al pannello: il primo avvio compila gli script (1-2 minuti)."
 echo "  Log:       journalctl -u ultima-pannello -f"
 echo "  Comandi:   ultima-console save | ultima-console online"
 echo "  Backup:    il backup notturno continua; dal pannello si creano, scaricano e ripristinano."

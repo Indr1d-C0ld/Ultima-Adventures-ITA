@@ -38,6 +38,7 @@ PREDEFINITI = {
     "mappe_dir": "",                       # vuoto = <pannello>/mappe
     "campionamento_s": 60,
     "stop_timeout_s": 150,
+    "avvio_automatico": True,              # il gioco parte con il pannello (anche al boot); false = acceso a richiesta
     "riavvio_automatico": True,            # dopo un crash riavvia il gioco (al massimo 3 volte in 10 minuti)
     "indirizzo_pubblico": "",
 }

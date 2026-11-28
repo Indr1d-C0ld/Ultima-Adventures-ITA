@@ -18,7 +18,7 @@
 - è **interamente tradotta in italiano**, dal client ai libri del gioco;
 - è **più accogliente per chi inizia**, senza perdere la sua anima di gioco di ruolo duro e persistente;
 - è **pronta per un server personale su Linux**, con pacchetti di installazione per il server e per il client;
-- ha un **pannello di amministrazione web**: il server si accende a richiesta e da un browser si gestiscono mappa del mondo, giocatori, moderazione, impostazioni, statistiche e backup.
+- ha un **pannello di amministrazione web**: tiene acceso il server 24 ore su 24 e da un browser si gestiscono mappa del mondo, giocatori, moderazione, impostazioni, statistiche e backup.
 
 ---
 
@@ -172,7 +172,7 @@ Il comando `[principiante` mostra quanto manca alla fine della protezione e perm
   <img src="docs/immagini/11-pannello-mappa.jpg" alt="La mappa del mondo nel pannello" width="820">
 </p>
 
-Una dashboard web per gestire il server senza passare dalla console. Il server di gioco **non resta acceso di continuo**: lo accende e lo spegne il pannello, quando serve. Il mondo si consulta su una **mappa navigabile come una mappa online**, con i giocatori in tempo reale, e la moderazione è a portata di clic.
+Una dashboard web per gestire il server senza passare dalla console. Il server di gioco è un **processo del pannello**: parte con lui, anche al boot, e se cade riparte da solo; volendo, si può tenere spento e accenderlo solo a richiesta. Il mondo si consulta su una **mappa navigabile come una mappa online**, con i giocatori in tempo reale, e la moderazione è a portata di clic.
 
 È scritto in **Python (aiohttp) e JavaScript puro**, senza librerie esterne né CDN; il server di gioco gli offre un'API interna che ascolta solo su `127.0.0.1`.
 
@@ -219,7 +219,7 @@ browser ──HTTPS──▶ Apache /ultima-admin/ ──▶ pannello (Python, 1
 ```
 
 - **Accesso.** Si entra con un account del gioco di livello Administrator o superiore. La password si verifica contro l'impronta salvata in `accounts.xml` e non viene mai conservata; la sessione è un cookie `HttpOnly` e `SameSite=Strict`; dopo 5 tentativi falliti l'indirizzo attende 10 minuti; le richieste che modificano qualcosa accettano solo JSON.
-- **Accensione a richiesta.** Il servizio è il pannello; il gioco è un suo processo figlio. Lo spegnimento salva il mondo; dopo un crash il gioco riparte da solo (al massimo 3 volte in 10 minuti); se il pannello si riavvia con il gioco acceso, lo riaccende.
+- **Sempre acceso, o a richiesta.** Il servizio è il pannello; il gioco è un suo processo figlio e parte con lui (`"avvio_automatico": true`, il predefinito). Con `false` si accende solo dal pannello, e un riavvio del pannello lo riaccende solo se era acceso. Lo spegnimento salva il mondo; dopo un crash il gioco riparte da solo (al massimo 3 volte in 10 minuti).
 - **Thread del gioco.** RunUO non è thread-safe: l'API interna mette le richieste in coda e le esegue sul thread principale del server.
 - **Impostazioni.** `PannelloConfig` legge `Data/pannello-impostazioni.cfg`; i metodi di `MyServerSettings` ne prendono i valori, con il valore del codice come predefinito.
 - **Mappa.** I tasselli si generano dai file `map*.mul` e `statics*.mul`, con i colori di `radarcol.mul` e l'ombreggiatura calcolata dalle altezze (`Pannello/strumenti/genera_mappe.py`).
@@ -270,7 +270,7 @@ sudo ./installa-pannello.sh pannello.tar.gz nome.dyndns.esempio
 
 Lo script:
 - installa `python3-aiohttp` e `python3-psutil`;
-- salva il mondo, ferma il servizio `ultima-adventures` e lo toglie da systemd: **da qui in poi il gioco si accende dal pannello**;
+- salva il mondo, ferma il servizio `ultima-adventures` e lo toglie da systemd: **da qui in poi il gioco è un processo del pannello**, che lo avvia con sé e lo riavvia dopo un crash;
 - copia gli script del server (API interna, impostazioni regolabili, prigione) e fa un backup dei salvataggi;
 - installa il servizio `ultima-pannello` e la configurazione di Apache per `https://<indirizzo>/ultima-admin/`.
 
@@ -317,7 +317,7 @@ I dati del client (cartella `Data Files` della release di Ultima Adventures, con
 | Ripartire con un mondo pulito | creare `Server/Data/pulizia-mondo.txt` prima dell'avvio |
 | Primo amministratore | `Server/Data/primo-owner.txt` (nome dell'account) |
 | Impostazioni modificate dal pannello | `Server/Data/pannello-impostazioni.cfg` (lo scrive il pannello; le chiavi assenti usano il valore del codice) |
-| Pannello: porte, percorsi, backup, riavvio automatico | `config.json` del pannello (vedi [`Pannello/config.example.json`](Pannello/config.example.json)) |
+| Pannello: porte, percorsi, backup, avvio e riavvio automatico | `config.json` del pannello (vedi [`Pannello/config.example.json`](Pannello/config.example.json)) |
 | Cella e area della prigione | Impostazioni del pannello, gruppo «Moderazione e prigione» |
 
 ---

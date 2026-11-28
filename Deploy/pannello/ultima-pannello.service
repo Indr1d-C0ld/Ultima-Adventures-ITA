@@ -1,5 +1,5 @@
 [Unit]
-Description=Ultima Adventures - pannello di amministrazione (avvia il server di gioco a richiesta)
+Description=Ultima Adventures - pannello di amministrazione (avvia e sorveglia il server di gioco)
 After=network-online.target
 Wants=network-online.target
 

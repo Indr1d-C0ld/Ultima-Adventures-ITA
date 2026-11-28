@@ -609,8 +609,11 @@ async def all_avvio(app):
     app["avviato"] = int(time.time())
     app["fifo_task"] = asyncio.create_task(app["gioco"].ascolta_fifo())
     app["camp_task"] = asyncio.create_task(campionatore(app))
-    # riprende il server se il pannello era stato riavviato con il gioco acceso (non dopo un riavvio della macchina)
+    # avvio_automatico (predefinito): il gioco parte con il pannello, quindi anche al boot (server 24 ore su 24).
+    # Senza, riprende il server solo se il pannello era stato riavviato con il gioco acceso (non dopo un riavvio
+    # della macchina): il gioco si accende a richiesta.
     flag = os.path.join(app["cfg"].data_dir, "riprendi")
+    riprendi = False
     if os.path.exists(flag):
         try:
             ts = float(open(flag).read().strip() or 0)
@@ -618,10 +621,12 @@ async def all_avvio(app):
             ts = 0
         os.remove(flag)
         boot = psutil.boot_time() if psutil else 0
-        if ts > boot:
-            log.info("riprendo il server di gioco acceso prima del riavvio del pannello")
-            await app["gioco"].avvia()
-            app["stat"].avvio()
+        riprendi = ts > boot
+    if app["cfg"].get("avvio_automatico", True) or riprendi:
+        log.info("avvio del server di gioco insieme al pannello" if not riprendi else
+                 "riprendo il server di gioco acceso prima del riavvio del pannello")
+        await app["gioco"].avvia()
+        app["stat"].avvio()
 
 
 async def alla_chiusura(app):

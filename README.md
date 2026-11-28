@@ -13,6 +13,12 @@
   <img alt="Pannello" src="https://img.shields.io/badge/pannello%20web-Python%20%7C%20JavaScript-3776ab">
 </p>
 
+<p align="center">
+  <a href="https://github.com/Indr1d-C0ld/Ultima-Adventures-ITA/releases/latest"><b>⬇ Scarica il client (Windows e Linux)</b></a> ·
+  <a href="https://timrouter.dns.army/ultima-adventures/manuale/"><b>📖 Manuale online</b></a> ·
+  server pubblico <code>timrouter.dns.army:2593</code>, acceso 24 ore su 24
+</p>
+
 **Ultima Adventures** è uno shard di Ultima Online ricchissimo: tredici terre, oltre ottanta dungeon, classi speciali (Cavaliere della Morte, Sant'Uomo, Giullare, Jedi, Syth…), centinaia di manufatti e una lunga storia ambientata nel mondo di Sosaria. Questa è una sua **versione personalizzata**, che porta quattro novità:
 
 - è **interamente tradotta in italiano**, dal client ai libri del gioco;
@@ -301,7 +307,7 @@ Il client consigliato è **[TazUO](https://github.com/PlayTazUO/TazUO)**, che ha
 - gli script di avvio, `Gioca - ….bat` su Windows e `gioca.sh` su Linux;
 - `installa-collegamenti.sh` per aggiungere le voci al menu delle applicazioni su Linux.
 
-I dati del client (cartella `Data Files` della release di Ultima Adventures, con `Cliloc.ita` e `skills.mul` tradotti) non sono inclusi nel repository per motivi di dimensione.
+Il repository contiene solo profili e script: il **client completo**, con TazUO, i dati del gioco tradotti (`Cliloc.ita`, `skills.mul`) e il manuale, pesa circa 1,7 GB e si scarica dalle **[Releases](https://github.com/Indr1d-C0ld/Ultima-Adventures-ITA/releases/latest)**: `UltimaAdventures-ITA-Windows.zip` per Windows, `UltimaAdventures-ITA-Linux.tar.gz` per Linux. È già configurato per il server pubblico `timrouter.dns.army`, porta 2593; per un altro server basta cambiare l'indirizzo in `Profili/*.json`.
 
 ---
 

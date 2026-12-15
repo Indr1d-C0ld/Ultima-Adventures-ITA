@@ -1,0 +1,16 @@
+name: Proposta
+description: Un'idea per il gioco, il manuale o il pannello.
+labels: ["proposta"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: L'idea
+      description: Cosa cambieresti e perché renderebbe il gioco migliore.
+    validations:
+      required: true
+  - type: textarea
+    id: dettagli
+    attributes:
+      label: Dettagli
+      description: Esempi, sistemi già presenti nel gioco su cui si potrebbe appoggiare, ...

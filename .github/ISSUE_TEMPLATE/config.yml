@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerabilità di sicurezza
+    url: https://github.com/Indr1d-C0ld/Ultima-Adventures-ITA/security/advisories/new
+    about: Le vulnerabilità si segnalano in privato, non con una issue pubblica.
+  - name: Manuale del giocatore
+    url: https://timrouter.dns.army/ultima-adventures/manuale/
+    about: Comandi, abilità, mestieri e primi passi.

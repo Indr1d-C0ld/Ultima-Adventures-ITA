@@ -1,0 +1,37 @@
+name: Problema in gioco
+description: Qualcosa non funziona come dovrebbe nel gioco, nel client o nel pannello.
+labels: ["problema"]
+body:
+  - type: dropdown
+    id: dove
+    attributes:
+      label: Dove
+      options:
+        - In gioco
+        - Client (avvio, collegamento, grafica)
+        - Pannello di amministrazione
+        - Installazione del server
+    validations:
+      required: true
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Cosa è successo
+      description: Cosa hai fatto, cosa ti aspettavi e cosa è successo invece.
+    validations:
+      required: true
+  - type: input
+    id: luogo
+    attributes:
+      label: Luogo in gioco
+      description: Terra, città o coordinate, se c'entrano.
+  - type: textarea
+    id: riprodurre
+    attributes:
+      label: Come riprodurlo
+      placeholder: "1. Vai da ...\n2. Di' ...\n3. ..."
+  - type: input
+    id: client
+    attributes:
+      label: Sistema e release del client
+      placeholder: "Windows 11, client del 15 dicembre 2026"

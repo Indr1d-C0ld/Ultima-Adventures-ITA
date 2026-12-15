@@ -1,0 +1,21 @@
+name: Traduzione
+description: Un testo in inglese, sbagliato o poco chiaro.
+labels: ["traduzione"]
+body:
+  - type: textarea
+    id: testo
+    attributes:
+      label: Testo che vedi
+      description: Copialo esattamente com'è in gioco.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Versione corretta
+      description: Se hai una proposta.
+  - type: input
+    id: dove
+    attributes:
+      label: Dove compare
+      placeholder: "dialogo con un mercante, libro, menu del personaggio, ..."

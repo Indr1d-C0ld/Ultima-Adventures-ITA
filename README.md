@@ -11,6 +11,7 @@
   <img alt="Piattaforma" src="https://img.shields.io/badge/server%20su-Debian%20Linux-a81d33">
   <img alt="Traduzione" src="https://img.shields.io/badge/testi%20tradotti-%E2%89%8878.000-brightgreen">
   <img alt="Pannello" src="https://img.shields.io/badge/pannello%20web-Python%20%7C%20JavaScript-3776ab">
+  <img alt="Licenza" src="https://img.shields.io/badge/licenza-GPL--3.0-blue">
 </p>
 
 <p align="center">
@@ -371,4 +372,8 @@ Così si può tornare all'inglese cambiando una sola riga di configurazione, e g
 - **Ultima Online** è un marchio di Electronic Arts. Questo progetto non è affiliato né approvato da EA.
 - Traduzione, nuove meccaniche e correzioni di questa edizione: Randolph Carter.
 
-Come il progetto originale, questa edizione è distribuita **gratuitamente** e va usata solo **senza scopo di lucro**.
+**Licenza.** Il codice di questa edizione è distribuito sotto la **GNU General Public License v3.0** (file [`LICENSE`](LICENSE)). RunUO, su cui si basa il server, è distribuito sotto GPL «versione 2 o successiva», compatibile con la GPL-3.0. I file di dati di Ultima Online (`.mul`, `Cliloc`) restano di Electronic Arts e non fanno parte del repository.
+
+Come il progetto originale, questa edizione è distribuita **gratuitamente** e chiediamo di usarla **senza scopo di lucro**.
+
+**Contribuire.** Segnalazioni, traduzioni e correzioni sono benvenute: leggi [`CONTRIBUTING.md`](CONTRIBUTING.md) e il [codice di condotta](CODE_OF_CONDUCT.md). Le vulnerabilità si segnalano in privato, come spiegato in [`SECURITY.md`](SECURITY.md).

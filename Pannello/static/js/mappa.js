@@ -7,7 +7,8 @@ const Mappa = (() => {
   let marcatori = [], luoghi = [], oggetti = [], pin = [], evid = null, pinSel = null, tipiPin = {}, nascosti = new Set();
   let livelli = { giocatori: true, luoghi: false, case: false, griglia: false, segnaposti: true };
   let suClick = null, suMarcatore = null, suMovimento = null, suMenu = null, suPin = null, mirino = false;
-  let disegnoProgrammato = false;
+  let disegnoProgrammato = false, tocco = false;
+
 
   function init(canvas, opz = {}) {
     cv = canvas; ctx = cv.getContext("2d");
@@ -26,8 +27,9 @@ const Mappa = (() => {
       cv.setPointerCapture(e.pointerId); punti.set(e.pointerId, [e.clientX, e.clientY]); mosso = false;
       clearTimeout(lungo);
       if (e.pointerType === "touch" && punti.size === 1) { const c = { clientX: e.clientX, clientY: e.clientY }; lungo = setTimeout(() => { if (!mosso) { mosso = true; menu(c); } }, 650); }
+      tocco = e.pointerType === "touch";
       if (punti.size === 1) trascina = { x: e.clientX, y: e.clientY, cx, cy };
-      if (punti.size === 2) { const [a, b] = [...punti.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s }; }
+      if (punti.size === 2) { const [a, b] = [...punti.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s }; trascina = null; mosso = true; clearTimeout(lungo); }
       if (!mirino) cv.classList.add("trascina");
     });
     cv.addEventListener("pointermove", e => {
@@ -41,7 +43,8 @@ const Mappa = (() => {
       }
       if (trascina) {
         const dx = e.clientX - trascina.x, dy = e.clientY - trascina.y;
-        if (Math.abs(dx) + Math.abs(dy) > 3) mosso = true;
+        if (Math.abs(dx) + Math.abs(dy) > (tocco ? 10 : 3)) mosso = true;   // un dito trema: soglia più alta per i tocchi
+        else if (!mosso) return;                                            // tocco breve: la mappa non si sposta
         cx = trascina.cx - dx / s; cy = trascina.cy - dy / s; limita(); ridisegna();
       }
     });
@@ -51,6 +54,8 @@ const Mappa = (() => {
       const r = cv.getBoundingClientRect();
       if (punti.size === 1 && !mosso && info) clic(e.clientX - r.left, e.clientY - r.top);
       punti.delete(e.pointerId); if (punti.size < 2) pinch = null;
+      // fine del pizzico con un dito ancora giù: si riparte da dove è ora, altrimenti la mappa salta
+      if (punti.size === 1) { const [p] = [...punti.values()]; trascina = { x: p[0], y: p[1], cx, cy }; }
       if (punti.size === 0) { trascina = null; cv.classList.remove("trascina"); }
     };
     cv.addEventListener("pointerup", fine); cv.addEventListener("pointercancel", fine);
@@ -210,7 +215,8 @@ const Mappa = (() => {
     for (let i = pin.length - 1; i >= 0; i--) {
       const q = pin[i]; if (nascosti.has(q.tipo)) continue;
       const p = mondoASchermo(q.x, q.y);
-      if (Math.hypot(p.x - x, p.y - 20 - y) < 13 || Math.hypot(p.x - x, p.y - y) < 6) return q;
+      const t = tocco ? 10 : 0;     // bersagli più grandi per le dita
+      if (Math.hypot(p.x - x, p.y - 20 - y) < 13 + t || Math.hypot(p.x - x, p.y - y) < 6 + t) return q;
     }
     return null;
   }
@@ -219,7 +225,7 @@ const Mappa = (() => {
     if (!mirino) { const q = pinSotto(x, y); if (q) { pinSel = q.id; evid = null; ridisegna(); if (suPin) suPin(q); return; } }
     if (livelli.giocatori && !mirino) for (const m of marcatori) {
       const p = mondoASchermo(m.x, m.y);
-      if (Math.hypot(p.x - x, p.y - y) < 11) { evid = m.id; pinSel = null; ridisegna(); if (suMarcatore) suMarcatore(m); return; }
+      if (Math.hypot(p.x - x, p.y - y) < (tocco ? 22 : 11)) { evid = m.id; pinSel = null; ridisegna(); if (suMarcatore) suMarcatore(m); return; }
     }
     const w = schermoAMondo(x, y);
     if (suClick) suClick({ x: Math.round(w.x), y: Math.round(w.y) });

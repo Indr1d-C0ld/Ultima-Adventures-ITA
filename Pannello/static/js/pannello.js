@@ -28,7 +28,7 @@ function fa(v) {
   return s < 60 ? "adesso" : s < 3600 ? `${Math.floor(s / 60)} min fa` : s < 86400 ? `${Math.floor(s / 3600)} h fa` : `${Math.floor(s / 86400)} g fa`;
 }
 function tra(v) {
-  const s = (Date.parse(v) - Date.now()) / 1000;
+  const s = ((typeof v === "number" ? v : Date.parse(v)) - Date.now()) / 1000;
   return isNaN(s) ? "" : s <= 0 ? "a momenti" : "tra " + durata(s);
 }
 const pct = (a, b) => b ? Math.max(0, Math.min(100, a / b * 100)) : 0;
@@ -56,7 +56,22 @@ async function api(percorso, { metodo, corpo, silenzioso } = {}) {
   }
   return d;
 }
-const gioco = (p, q = {}) => api("api/admin/gioco/" + p + (Object.keys(q).length ? "?" + new URLSearchParams(q) : ""), { silenzioso: true });
+/* Letture dal gioco: non lanciano mai, restituiscono {ok:false, errore} così le pagine mostrano l'errore
+   invece di restare su «Caricamento…». */
+async function gioco(p, q = {}) {
+  try { return await api("api/admin/gioco/" + p + (Object.keys(q).length ? "?" + new URLSearchParams(q) : ""), { silenzioso: true }); }
+  catch (e) {
+    const d = e.dati && typeof e.dati === "object" ? e.dati : {};
+    return { ...d, ok: false, errore: d.errore || (e.message === "rete" ? "pannello non raggiungibile" : e.message) };
+  }
+}
+/* Stato d'errore con il pulsante «Riprova». */
+function mostraErrore(box, msg, riprova, card) {
+  if (!box) return;
+  const m = String(msg || "non disponibile");
+  box.innerHTML = `${card ? '<div class="card">' : ""}<div class="vuoto">${esc(m.charAt(0).toUpperCase() + m.slice(1))}${riprova ? `<div style="margin-top:10px"><button class="btn piccolo" data-riprova>Riprova</button></div>` : ""}</div>${card ? "</div>" : ""}`;
+  const b = $("[data-riprova]", box); if (b) b.onclick = () => riprova();
+}
 async function azione(tipo, dati = {}, ok) {
   try {
     const r = await api("api/admin/azione", { corpo: { tipo, ...dati } });
@@ -121,9 +136,14 @@ const nomeMappa = id => (S.mappe.find(m => m.id === id) || {}).nome || (id === -
 
 // ============================================================================ accesso
 function mostraLogin() {
+  const giaVisibile = !$("#login").hidden;
   S.io = null; fermaCicli();
+  if (S.pagina && PAGINE[S.pagina]?.esci) PAGINE[S.pagina].esci();   // ferma i timer della pagina (console)
+  S.pagina = null;
   $("#app").hidden = true; $("#login").hidden = false; Cassetto.chiudi();
-  setTimeout(() => $("#l-nome").focus(), 50);
+  $("#velo").classList.remove("aperto"); $("#nav").classList.remove("aperto");
+  // il cursore va nel campo nome solo la prima volta: mai mentre si sta scrivendo la password
+  if (!giaVisibile && !$("#login").contains(document.activeElement)) setTimeout(() => $("#l-nome").focus(), 50);
 }
 async function entra() {
   $("#login").hidden = true; $("#app").hidden = false;
@@ -160,7 +180,11 @@ function vai(nome) {
   PAGINE[nome]?.entra?.();
 }
 window.addEventListener("hashchange", () => S.io && vai(location.hash.slice(1)));
-$("#menu-mobile").onclick = () => $("#nav").classList.toggle("aperto");
+$("#menu-mobile").onclick = e => { e.stopPropagation(); $("#nav").classList.toggle("aperto"); };
+// su telefono il menu laterale si chiude toccando una voce (anche quella già aperta) o fuori dal menu
+const chiudiNav = () => $("#nav").classList.toggle("aperto", false);
+$$("#nav a.voce").forEach(a => a.addEventListener("click", chiudiNav));
+document.addEventListener("click", e => { if ($("#nav").classList.contains("aperto") && !$("#nav").contains(e.target)) chiudiNav(); });
 $("#cas-chiudi").onclick = () => Cassetto.chiudi();
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#velo").classList.contains("aperto")) { if (S.modo) annullaModo(); else if (!$("#mappa-menu").hidden) $("#mappa-menu").hidden = true; else Cassetto.chiudi(); } });
 
@@ -260,7 +284,14 @@ PAGINE.panoramica = {
           ${acceso ? `<button class="btn" id="b-salva">Salva il mondo</button><button class="btn" id="b-annuncio">Annuncio</button><button class="btn" id="b-riavvia">↻ Riavvia</button><button class="btn rosso" id="b-ferma">■ Spegni</button>` : ""}
           ${transit ? `<button class="btn" disabled>Attendere…</button>` : ""}
         </div>
-      </div></div>`;
+      </div>
+      ${r.conto_alla_rovescia ? `<div class="riga fra" style="margin-top:12px;padding:10px 12px;border:1px solid var(--rosso, #c4473c);border-radius:8px">
+        <span>${r.conto_alla_rovescia.azione === "riavvio" ? "Riavvio" : "Spegnimento"} programmato ${esc(tra(r.conto_alla_rovescia.alle * 1000))}: i giocatori vengono avvisati ogni minuto.</span>
+        <button class="btn piccolo" id="b-annulla-arresto">Annulla</button></div>` : ""}
+      ${!acceso && !transit && r.riavvio_previsto ? `<div class="riga fra" style="margin-top:12px;padding:10px 12px;border:1px solid var(--line, #444);border-radius:8px">
+        <span>Riavvio automatico ${esc(tra(r.riavvio_previsto * 1000))}.</span><button class="btn piccolo" id="b-annulla-riavvio">Lascia spento</button></div>` : ""}
+      </div>`;
+
     const k = (l, v, s) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
     let kpi = "";
     if (g) {
@@ -304,6 +335,9 @@ PAGINE.panoramica = {
     $("#b-riavvia") && ($("#b-riavvia").onclick = () => fermaServer(true));
     $("#b-salva") && ($("#b-salva").onclick = salvaMondo);
     $("#b-annuncio") && ($("#b-annuncio").onclick = annuncioRapido);
+    $("#b-annulla-arresto") && ($("#b-annulla-arresto").onclick = async () => { try { const x = await api("api/admin/annulla-arresto", { corpo: {} }); avviso(x.messaggio); aggiornaStato(); } catch {} });
+    $("#b-annulla-riavvio") && ($("#b-annulla-riavvio").onclick = async () => { try { const x = await api("api/admin/ferma", { corpo: {} }); avviso(x.messaggio); aggiornaStato(); } catch {} });
+
     if (this.serie) Grafici.linee($("#pan-graf"), [{ nome: "Online", colore: "#e0a84f", punti: this.serie.map(c => [c.ts, c.online]), riempi: true }], { fmt: v => Math.round(v), intero: true });
     else $("#pan-graf").innerHTML = `<div class="vuoto">Nessun dato</div>`;
     this.ultimi();
@@ -315,7 +349,8 @@ async function schedaPersonaggio(serial) {
   Cassetto.apri("Personaggio", `<div class="vuoto">Caricamento…</div>`);
   Cassetto.chiave = "p" + serial;
   const r = await gioco("personaggio", { serial });
-  if (!r.ok) { $("#cas-corpo").innerHTML = `<div class="vuoto">${esc(r.errore || "non disponibile")}</div>`; return; }
+  if (Cassetto.chiave !== "p" + serial) return;
+  if (!r.ok) { mostraErrore($("#cas-corpo"), r.errore, () => schedaPersonaggio(serial)); return; }
   const p = r.personaggio;
   $("#cas-titolo").textContent = p.nome;
   const barra = (l, a, b, cl) => `<div><div class="riga fra" style="font-size:12px"><span class="muted">${l}</span><span>${num(a)} / ${num(b)}</span></div><div class="barra ${cl}"><i style="width:${pct(a, b)}%"></i></div></div>`;
@@ -638,7 +673,7 @@ PAGINE.moderazione = {
     const box = $("#m-prigione"); if (!box) return;
     if (!S.acceso) { box.innerHTML = `<div class="vuoto">Il server è spento</div>`; return; }
     const r = await gioco("prigione");
-    if (!r.ok) { box.innerHTML = `<div class="vuoto">${esc(r.errore)}</div>`; return; }
+    if (!r.ok) { mostraErrore(box, r.errore, () => this.prigione()); return; }
     this.cella = { mappa: r.mappa, x: r.x, y: r.y };
     box.innerHTML = r.detenuti.length ? `<div class="tab-wrap"><table class="t"><tr><th>Personaggio</th><th>Motivo</th><th>Dal</th><th>Fine della pena</th><th>Da</th><th></th></tr>${r.detenuti.map(d => `<tr>
       <td><a href="#" data-s="${d.serial}">${esc(d.nome)}</a> ${d.online ? `<span class="tag verde">online</span>` : ""}<div class="dim" style="font-size:12px">${esc(d.account || "")} · prima era a ${esc(d.origine)}</div></td>
@@ -653,7 +688,7 @@ PAGINE.moderazione = {
     const box = $("#m-pagine"); if (!box) return;
     if (!S.acceso) { box.innerHTML = `<div class="vuoto">Il server è spento</div>`; return; }
     const r = await gioco("pagine");
-    if (!r.ok) { box.innerHTML = `<div class="vuoto">${esc(r.errore)}</div>`; return; }
+    if (!r.ok) { mostraErrore(box, r.errore, () => this.pagine()); return; }
     box.innerHTML = r.pagine.length ? `<div class="tab-wrap"><table class="t"><tr><th>Quando</th><th>Da</th><th>Tipo</th><th>Messaggio</th><th></th></tr>${r.pagine.map(p =>
       `<tr><td style="white-space:nowrap">${fa(p.inviata)}</td><td><a href="#" data-s="${p.serial}">${esc(p.mittente || "?")}</a></td><td><span class="tag">${esc(p.tipo)}</span></td>
        <td>${esc(p.messaggio)}${p.gestita_da ? `<div class="dim" style="font-size:12px">presa in carico da ${esc(p.gestita_da)}</div>` : ""}</td>
@@ -1011,7 +1046,7 @@ PAGINE.mondo = {
     if (!S.acceso) { pg.innerHTML = `<div class="card"><div class="vuoto">Il server è spento: le informazioni sul mondo sono disponibili quando è acceso.</div></div>`; return; }
     pg.innerHTML = `<div class="vuoto">Conteggio di creature e oggetti in corso…</div>`;
     const r = await gioco("mondo");
-    if (!r.ok) { pg.innerHTML = `<div class="card"><div class="vuoto">${esc(r.errore)}</div></div>`; return; }
+    if (!r.ok) { mostraErrore(pg, r.errore, () => this.entra(), true); return; }
     const k = (l, v) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${num(v)}</div></div>`;
     const tot = r.mappe.reduce((a, m) => ({ g: a.g + m.giocatori, c: a.c + m.creature, p: a.p + m.png, o: a.o + m.oggetti }), { g: 0, c: 0, p: 0, o: 0 });
     const mappe = r.mappe.slice().sort((a, b) => b.creature - a.creature);
@@ -1039,7 +1074,7 @@ PAGINE.statistiche = {
     pg.innerHTML = `<div class="riga fra" style="margin-bottom:14px"><div class="azioni" id="s-per">${[["6h", "6 ore"], ["24h", "24 ore"], ["7g", "7 giorni"], ["30g", "30 giorni"], ["1a", "1 anno"]].map(([k, t]) => `<button class="btn piccolo ${k === this.periodo ? "oro" : ""}" data-p="${k}">${t}</button>`).join("")}</div>
       <span class="dim" style="font-size:12px">Campioni raccolti dal pannello ogni minuto mentre il server è acceso.</span></div><div id="s-corpo"><div class="vuoto">Caricamento…</div></div>`;
     $$("#s-per [data-p]").forEach(b => b.onclick = () => { this.periodo = b.dataset.p; this.entra(); });
-    let r; try { r = await api("api/admin/statistiche?periodo=" + this.periodo); } catch { return; }
+    let r; try { r = await api("api/admin/statistiche?periodo=" + this.periodo, { silenzioso: true }); } catch (e) { mostraErrore($("#s-corpo"), e.message, () => this.entra()); return; }
     const s = r.serie, R = r.riepilogo, P = (k, f = x => x) => s.map(c => [c.ts, f(c[k])]);
     const k = (l, v, sub) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
     const maxOra = Math.max(1, ...Object.values(R.per_ora || {}));
@@ -1184,7 +1219,7 @@ PAGINE.impostazioni = {
   async entra() {
     const pg = $("#pag-impostazioni");
     pg.innerHTML = `<div class="vuoto">Caricamento…</div>`;
-    let r; try { r = await api("api/admin/impostazioni"); } catch { return; }
+    let r; try { r = await api("api/admin/impostazioni", { silenzioso: true }); } catch (e) { mostraErrore(pg, e.message, () => this.entra(), true); return; }
     this.cat = r.catalogo.map(c => ({ ...c, ...infoImp(c) })); this.val = r.valori; this.mod = {};
     pg.innerHTML = `<div class="card" style="position:sticky;top:0;z-index:5;margin-bottom:14px"><div class="riga fra">
         <div class="riga"><input id="i-filtro" placeholder="Cerca un'impostazione…" style="width:min(300px,100%)" value="${esc(this.filtro)}">
@@ -1248,7 +1283,7 @@ PAGINE.testi = {
   async entra() {
     const pg = $("#pag-testi");
     pg.innerHTML = `<div class="vuoto">Caricamento…</div>`;
-    try { this.dati = await api("api/admin/testi"); } catch { return; }
+    try { this.dati = await api("api/admin/testi", { silenzioso: true }); } catch (e) { mostraErrore(pg, e.message, () => this.entra(), true); return; }
     const d = this.dati;
     pg.innerHTML = `<div class="griglia g2">
       <div class="card"><h3>Notizie (messaggio all'accesso)<span class="spazio"></span><button class="btn piccolo oro" data-s="news">Salva</button></h3><textarea id="t-news" rows="14" style="width:100%">${esc(d.news)}</textarea></div>
@@ -1281,7 +1316,7 @@ PAGINE.testi = {
 PAGINE.backup = {
   async entra() {
     const pg = $("#pag-backup");
-    let r; try { r = await api("api/admin/backup"); } catch { return; }
+    let r; try { r = await api("api/admin/backup", { silenzioso: true }); } catch (e) { mostraErrore($("#pag-backup"), e.message, () => this.entra(), true); return; }
     const tot = r.backup.reduce((a, b) => a + b.byte, 0);
     pg.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="riga fra"><div><div style="font:600 18px var(--serif)">Salvataggi del mondo</div>
         <div class="muted" style="font-size:13px">${r.backup.length} backup · ${byte(tot)} · cartella <span style="font-family:var(--mono)">${esc(r.cartella)}</span></div>
@@ -1308,7 +1343,7 @@ PAGINE.registro = {
   filtro: "",
   async entra() {
     const pg = $("#pag-registro");
-    let r; try { r = await api("api/admin/registro"); } catch { return; }
+    let r; try { r = await api("api/admin/registro", { silenzioso: true }); } catch (e) { mostraErrore($("#pag-registro"), e.message, () => this.entra(), true); return; }
     this.voci = r.voci;
     pg.innerHTML = `<div class="card"><div class="riga fra" style="margin-bottom:12px"><input id="r-filtro" placeholder="Filtra…" style="width:min(300px,100%)" value="${esc(this.filtro)}"><span class="dim" style="font-size:12px">Ultime 300 azioni compiute dal pannello</span></div><div id="r-tab"></div></div>`;
     $("#r-filtro").oninput = e => { this.filtro = e.target.value; this.mostra(); };

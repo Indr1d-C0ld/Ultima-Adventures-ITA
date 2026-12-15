@@ -134,7 +134,7 @@
 *artisan*	*artigian*
 *artwork*	*opera d'arte*|*opere d'arte*
 *authorities*	*autorit*
-*axe*	*asc*
+*axe*	* asc*
 *backpack*	*zaino*|*zaini*
 *bacon*	*pancetta*
 *bag*	*sacca*|*sacche*|*borsa*
@@ -157,11 +157,11 @@
 *bear*	*orso*|*orsi*
 *bed*	*letto*|*letti*
 *bedroll*	*giaciglio*|*saccone*
-*bee*	*ape*
+*bee*	* ape *|* apicolt*
 *beef*	*manzo*
 *beekeep*	*apicolt*
 *beer*	*birra*|*birre*
-*bees*	*api*
+*bees*	* api *|* alvear*
 *beggar*	*mendic*|*pezzent*
 *bird*	*uccell*
 *black pearl*	*perla nera*|*perle nere*
@@ -179,7 +179,7 @@
 *book*	*libr*
 *boot*	*stival*
 *booz*	*birra*|*vino*|*sbornia*
-*bow*	*arc*
+*bow*	* arco *|* archi *
 *bower*	*pergola*|*pergolato*
 *bowyer*	*arcaio*|*costruttore di archi*
 *bracelet*	*bracciale*|*braccialett*
@@ -321,7 +321,7 @@
 *earn*	*guadagn*
 *earn*money*	*guadagn*sold*|*guadagn*denar*
 *eat*	*mangia*|*mangiar*
-*egg*	*uov*
+*egg*	* uov*
 *elemental*	*elementale*|*elementali*
 *emerald*	*smeraldo*|*smeraldi*
 *empath*	*empat*
@@ -404,7 +404,7 @@
 *go fly a kite*	*vai a quel paese*
 *goat*	*capra*|*capre*
 *god*	*dio*|*dei*|*divinit*
-*gold*	*oro*
+*gold*	* oro *
 *good*see*thee*	*lieto*vederti*|*bello*vederti*
 *gorget*	*gorgiera*
 *grain*	*grano*|*cereal*
@@ -526,7 +526,7 @@
 *lunch*	*pranzo*
 *lyc*m	*lice*
 *m lost*	*mi sono perso*|*sono perso*|*sono persa*
-*mace*	*maz*
+*mace*	* mazz*
 *machine*	*macchin*
 *mag*guild*	*gilda*mag*
 *mag*student*	*student*mag*|*allievo*mag*|*allieva*mag*
@@ -595,7 +595,7 @@
 *moron*	*cretin*
 *mortar*	*mortaio*
 *mountain cat*	*puma*|*felino di montagna*
-*mule*	*mul*
+*mule*	* mul*
 *museum*	*muse*
 *mushroom*	*fung*|*funghi*
 *musician*	*music*
@@ -897,7 +897,7 @@
 *waterfront*	*lungomare*|*porto*
 *wealth*	*ricchezz*|*patrimoni*
 *wealthy*	*ricc*|*benestant*
-*weapon*	*arm*
+*weapon*	* arm*
 *weaponeer*	*armaiol*|*mastro d'armi*
 *weapons trainer*	*istruttore di armi*|*addestratore di armi*
 *weaponsmith*	*armaiol*|*fabbro d'armi*

@@ -45,7 +45,7 @@ Ultima Adventures è un mondo grande, libero e a volte spietato: non ci sono liv
 - **Allena con costanza.** Combatti creature adatte al tuo livello e usa le bende appena perdi qualche Punto Ferita: alleni Guarigione e Anatomia senza accorgertene.
 - **Accetta i primi incarichi.** Nelle taverne c'è la **bacheca delle missioni**, con incarichi "uccidi" o "trova", pagati in oro (4.20).
 - **Vendi il bottino.** Gioielli, gemme, armi e armature si vendono bene: di' "mercante vendi" vicino al mercante giusto.
-- **Procurati una cavalcatura.** Comprala dallo stalliere o, se alleni Addestrare Animali, domane una. Con una cavalcatura le distanze diventano molto più brevi.
+- **Procurati una cavalcatura.** Comprala dallo stalliere o, se alleni Addomesticare Animali, domane una. Con una cavalcatura le distanze diventano molto più brevi.
 - **Usa l'ispirazione e la varietà.** Alterna combattimento, cure, raccolta e mestieri: con almeno 4 abilità diverse usate di recente impari il 25% più in fretta. Digita `[ispirazione` per vedere a che punto sei.
 
 | Traguardo | Valore indicativo |
@@ -56,7 +56,7 @@ Ultima Adventures è un mondo grande, libero e a volte spietato: non ci sono liv
 
 ---
 
-## Tappa 3 – Dalle 5 alle 20 ore: verso la fine della protezione
+## Tappa 3 – Verso la fine della protezione (al più 20 ore, spesso meno)
 
 **Obiettivo:** diventare autonomi prima che la protezione del principiante finisca.
 
@@ -73,7 +73,7 @@ Ultima Adventures è un mondo grande, libero e a volte spietato: non ci sono liv
 | Oro in banca | 20.000+ monete |
 | Equipaggiamento | armatura migliore (metallo o cuoio rinforzato), un'arma magica, un libro delle rune |
 
-> **Attenzione:** la protezione termina alla **prima** delle due soglie, 20 ore di gioco o 300 punti abilità. Chi allena molto in fretta la perde prima delle 20 ore. Controlla con `[principiante`.
+> **Attenzione:** la protezione termina alla **prima** delle due soglie, 20 ore di gioco o 300 punti abilità, e i punti **comprati dai maestri contano**: un personaggio parte con circa 100 punti e comprando tre abilità arriva verso i 240, quindi chi compra e allena molto la perde in poche ore. Il gioco ti avvisa quando mancano 50 e 10 punti (o 2 ore e mezz'ora). Controlla con `[principiante`.
 
 ---
 
@@ -93,10 +93,10 @@ Ora il mondo ti tratta come un avventuriero esperto:
 |---|---|---|---|
 | **Per chi** | Vuole un personaggio robusto e semplice | Ama gli incantesimi e il combattimento a distanza | Vuole compagni animali che combattono al suo posto |
 | **Caratteristiche iniziali** | For 60, Des 10, Int 10 | For 30, Des 10, Int 40 | For 20, Des 10, Int 50 |
-| **Abilità di partenza** | Un'arma 50, Guarigione 50 | Magia 50, Meditazione 50 | Addestrare Animali 50, Conoscenza Animali 50 |
+| **Abilità di partenza** | Un'arma 50, Guarigione 50 | Magia 50, Meditazione 50 | Addomesticare Animali 50, Conoscenza Animali 50 |
 | **Da comprare subito** | Tattica, Anatomia, Resistenza Magica | Valutare Intelligenza, Resistenza Magica, Scrittura Arcana | Veterinaria, Magia (poca), Guarigione |
 | **Come cresce** | Dungeon in mischia, bende per curarsi, Cavalleria in seguito | Freccia Magica e Fulmine, poi i cerchi alti; reagenti sempre in tasca | Animali sempre più forti; i seguaci dipendono dall'Intelligenza (1 ogni 20 punti) |
-| **Capitoli utili** | 6.3, 10, 11 | 6.3, 8, 8A | 6.3, 5 (Addestrare Animali) |
+| **Capitoli utili** | 6.3, 10, 11 | 6.3, 8, 8A | 6.3, 5 (Addomesticare Animali) |
 
 > **Consiglio:** con 80 punti di caratteristiche alla creazione, i valori in tabella si adattano facilmente. Le caratteristiche crescono comunque con le abilità, una volta ogni 10 minuti ciascuna.
 

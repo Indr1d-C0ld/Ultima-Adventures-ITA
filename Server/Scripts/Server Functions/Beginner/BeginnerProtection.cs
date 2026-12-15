@@ -24,7 +24,43 @@ namespace Server.Misc
 			CommandSystem.Register( "novizio", AccessLevel.Player, new CommandEventHandler( Status_OnCommand ) );
 			CommandSystem.Register( "beginner", AccessLevel.Player, new CommandEventHandler( Status_OnCommand ) );
 			EventSink.Login += new LoginEventHandler( OnLogin );
+			Timer.DelayCall( TimeSpan.FromMinutes( 1.0 ), TimeSpan.FromMinutes( 1.0 ), new TimerCallback( ControllaAvvisi ) );
 		}
+
+		// avvisi già dati in questa sessione del server (bit: 1 = mancano 50 punti, 2 = 10 punti, 4 = 2 ore, 8 = 30 minuti)
+		private static readonly System.Collections.Generic.Dictionary<int, int> m_Avvisati = new System.Collections.Generic.Dictionary<int, int>();
+
+		/// <summary>Avvisa prima che la protezione finisca (prima si scopriva solo a protezione già finita).</summary>
+		private static void ControllaAvvisi()
+		{
+			foreach ( NetState ns in NetState.Instances )
+			{
+				PlayerMobile pm = ns.Mobile as PlayerMobile;
+				if ( pm == null || !IsActive( pm ) )
+					continue;
+
+				int punti = MyServerSettings.BeginnerProtectionSkillPoints() - ( pm.SkillsTotal / 10 );
+				double ore = MyServerSettings.BeginnerProtectionHours() - pm.GameTime.TotalHours;
+				int dati;
+				m_Avvisati.TryGetValue( pm.Serial.Value, out dati );
+				int nuovi = dati;
+
+				if ( punti <= 10 && ( dati & 2 ) == 0 ) { nuovi |= 2 | 1; Avvisa( pm, String.Format( "ti mancano solo {0} punti abilità", Math.Max( 0, punti ) ) ); }
+				else if ( punti <= 50 && ( dati & 1 ) == 0 ) { nuovi |= 1; Avvisa( pm, String.Format( "ti mancano {0} punti abilità", punti ) ); }
+				else if ( ore <= 0.5 && ( dati & 8 ) == 0 ) { nuovi |= 8 | 4; Avvisa( pm, "resta meno di mezz'ora di gioco" ); }
+				else if ( ore <= 2.0 && ( dati & 4 ) == 0 ) { nuovi |= 4; Avvisa( pm, "restano meno di 2 ore di gioco" ); }
+
+				if ( nuovi != dati )
+					m_Avvisati[pm.Serial.Value] = nuovi;
+			}
+		}
+
+		private static void Avvisa( PlayerMobile pm, string quanto )
+		{
+			pm.SendMessage( 0x22, "La tua protezione da principiante sta per finire: {0}. Dopo, morte, trappole e viaggi magici comporteranno i rischi normali.", quanto );
+			pm.SendMessage( 0x59, "Digita [principiante per i dettagli. I punti comprati dai maestri contano anche loro." );
+		}
+
 
 		/// <summary>True se il giocatore gode ancora della protezione. Aggiorna lo stato quando una soglia viene superata.</summary>
 		public static bool IsActive( Mobile m )

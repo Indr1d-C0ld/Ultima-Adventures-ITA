@@ -161,7 +161,8 @@ namespace Server.Misc
 					state.Send( new DeleteResult( DeleteResultType.CharTooYoung ) );
 					state.Send( new CharacterListUpdate( acct ) );
 				}
-				else if ( m.AccessLevel == AccessLevel.Player && Region.Find( m.LogoutLocation, m.LogoutMap ).GetRegion( typeof( Jail ) ) != null )	//Don't need to check current location, if netstate is null, they're logged out
+				else if ( m.AccessLevel == AccessLevel.Player && ( Region.Find( m.LogoutLocation, m.LogoutMap ).GetRegion( typeof( Jail ) ) != null || PannelloPrigione.AccountInPrigione( acct ) ) )	//Don't need to check current location, if netstate is null, they're logged out; account in prigione: nessun personaggio si cancella
+
 				{
 					state.Send( new DeleteResult( DeleteResultType.BadRequest ) );
 					state.Send( new CharacterListUpdate( acct ) );

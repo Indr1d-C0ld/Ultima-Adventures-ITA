@@ -20,7 +20,7 @@ Le voci seguenti non sono regole da rispettare, ma regole del mondo che possono 
 
 - Ogni account può avere fino a 5 case, che non crollano per l'età.
 
-- Per legge marittima, una barca lasciata incustodita per 45 giorni può essere requisita. Usarla azzera il conteggio.
+- Per legge marittima, una barca lasciata incustodita per 60 giorni può essere requisita. Usarla azzera il conteggio.
 
 - Parla con mercanti e banditori: offrono informazioni e servizi utili.
 

@@ -1,0 +1,12 @@
+PROFILI PER CHI OSPITA IL SERVER IN CASA
+========================================
+
+La release pubblica contiene solo il collegamento "Internet". Se il server gira nella tua rete o sul
+tuo stesso computer, aggiungi questi profili al client già estratto:
+
+  Windows:  copia "Gioca - Rete di casa (LAN).bat" e "Gioca - Questo PC.bat" nella cartella principale
+            del client, e lan.json / locale.json nella cartella Profili.
+  Linux:    copia lan.json / locale.json nella cartella Profili, poi:  ./gioca.sh lan   oppure   ./gioca.sh locale
+            (./installa-collegamenti.sh crea anche le voci di menu per i profili aggiunti)
+
+In lan.json sostituisci "IP-LAN-DEL-SERVER" con l'indirizzo del server nella tua rete (per esempio 192.168.1.10).

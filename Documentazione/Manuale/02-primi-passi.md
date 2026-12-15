@@ -37,7 +37,7 @@ Nella scelta personalizzata ("Advanced") puoi mettere **al massimo 50 punti per 
 > **Consiglio:** la scelta iniziale **non ti vincola**. In questo gioco puoi imparare quasi tutte le abilità, e i primi punti di molte abilità si comprano dai PNG con poche monete. Conviene partire con abilità che costano fatica da alzare, o che ti servono subito per sopravvivere. Ecco alcune combinazioni collaudate:
 > - **combattente**: un'arma + Guarigione (Healing);
 > - **mago**: Magia (Magery) + Alchimia (Alchemy) oppure Tiro con l'Arco (Archery);
-> - **domatore**: Addestrare Animali (Animal Taming) + Veterinaria (Veterinary), con molta Intelligenza per avere più seguaci;
+> - **domatore**: Addomesticare Animali (Animal Taming) + Veterinaria (Veterinary), con molta Intelligenza per avere più seguaci;
 > - **artigiano**: Fabbro (Blacksmithy) oppure Sartoria (Tailoring) + Alchimia.
 
 ### Cosa trovi nello zaino
@@ -115,7 +115,7 @@ Sei appena arrivato a Britain con 5.000 monete d'oro. Ecco un percorso semplice 
 
 ### Passo 1 – Orientati
 
-1. Premi **Ctrl+Shift** (con il client ClassicUO/TazUO): compaiono i nomi di tutti gli oggetti a terra. È utilissimo per capire con cosa puoi interagire.
+1. Premi **Ctrl+Shift** (con il client TazUO): compaiono i nomi di tutti gli oggetti a terra. È utilissimo per capire con cosa puoi interagire.
 2. Apri la **mappa** del client e il pulsante **Help** del paperdoll, cioè la guida di gioco con molte funzioni utili (vedi [2.5](#25-linterfaccia-del-client)).
 3. Digita `[principiante` per vedere quanto ti resta di **protezione del principiante** (vedi [2.6](#protezione-del-principiante)).
 
@@ -140,7 +140,7 @@ Fai doppio clic su uno dei due **libri di studio** dello zaino. Al prossimo logo
 Quasi tutti i mercanti (vendor) insegnano le loro abilità. Hai due modi per farlo:
 
 - **Menu contestuale.** Fai clic destro sul mercante e scegli "Teach…" (o la voce equivalente) sull'abilità che vuoi.
-- **A voce.** Di' "**addestra**" (o "insegna", "train") per sentire l'elenco delle abilità che insegna. Poi di' il nome dell'abilità per conoscere il prezzo.
+- **A voce.** Vicino al mercante di' "**addestra**" (o "insegna", "train") per sentire l'elenco delle abilità che insegna: risponde il maestro più vicino, oppure quello che chiami per nome ("Marco addestra"). Per il prezzo di un'abilità di' "**addestra** seguito dal suo nome italiano", per esempio "addestra magia" o "insegnami guarigione".
 
 Poi **lascia l'oro sul mercante**. Le regole sono queste:
 
@@ -156,7 +156,7 @@ Con circa **300 monete d'oro** porti un'abilità da 0 a 30. Abilità utili a tut
 | **Guarigione** (Healing) + **Anatomia** (Anatomy) | Curarsi con le bende senza usare mana |
 | **Magia** (Magery) | Cura, Purificazione, Protezione, Disinnesco Magico. Utile come riserva anche a chi combatte |
 | **Alchimia** (Alchemy) | Pozioni di cura, di guarigione dal veleno ed esplosive |
-| **Addestrare Animali** (Animal Taming) + **Conoscenza Animali** (Animal Lore) | Una cavalcatura gratis e alleati in combattimento |
+| **Addomesticare Animali** (Animal Taming) + **Conoscenza Animali** (Animal Lore) | Una cavalcatura gratis e alleati in combattimento |
 | **Accampamento** (Camping) | La migliore abilità per far crescere le caratteristiche. Riduce fame e sete e dà accesso alle tende. **Non comprarla**: sale molto in fretta da sola |
 | **Rivelare Nascosti** (Detecting Hidden) | Trovare trappole e forzieri nascosti nei dungeon |
 
@@ -225,7 +225,7 @@ Metodi tranquilli per un principiante:
 
 ## 2.5 L'interfaccia del client
 
-Ultima Adventures si gioca con **ClassicUO** o **TazUO**. La cartella `Client/Documentation` contiene le immagini di configurazione dei launcher.
+Ultima Adventures si gioca con **TazUO**, il client già pronto nella release (Windows e Linux): basta avviare il collegamento «Gioca - Internet». La cartella `Client/Documentation` contiene le immagini di configurazione del launcher.
 
 ### Le finestre principali
 

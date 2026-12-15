@@ -870,6 +870,14 @@ return false;
 				return false;
 			}
 
+			// nella prigione dello staff non si arriva con la magia (un complice non apre portali verso la cella)
+			if( caster != null && caster.AccessLevel == AccessLevel.Player && map != null && reg != null && reg.IsPartOf( typeof( Server.Misc.RegionePrigione ) ) )
+			{
+				caster.SendMessage( "Una forza misteriosa respinge la tua magia." );
+				return false;
+			}
+
+
 			string world = Worlds.GetMyWorld( map, loc, loc.X, loc.Y );
 
 			if ( caster is PlayerMobile && !CharacterDatabase.GetDiscovered( caster, world ))

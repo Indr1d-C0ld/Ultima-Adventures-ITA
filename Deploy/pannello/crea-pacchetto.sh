@@ -19,8 +19,14 @@ cp -a "$TASSELLI" "$ST/mappe"
 # tutti gli script del gioco (il server li ricompila all'avvio): così il server resta uguale al repository
 cd "$REPO/Server"
 find Scripts -type f -name '*.cs' -print0 | tar -cf - --null -T - | tar -xf - -C "$ST/script"
+# file di dati del gioco aggiornati dal repository (non modificabili dal pannello)
+mkdir -p "$ST/dati"
+for f in "Data/Localization/it/convo-keys.txt"; do
+  mkdir -p "$ST/dati/$(dirname "$f")"; cp -a "$f" "$ST/dati/$f"
+done
 mkdir -p "$OUT"
-tar -czf "$OUT/pannello.tar.gz" -C "$ST" Pannello mappe script
+tar -czf "$OUT/pannello.tar.gz" -C "$ST" Pannello mappe script dati
+
 cp "$QUI/installa-pannello.sh" "$QUI/console-server.sh" "$QUI/config.esempio.json" \
    "$QUI/ultima-pannello.service" "$QUI/ultima-pannello.conf" \
    "$REPO/Deploy/server-debian/backup-salvataggi.sh" "$REPO/Deploy/server-debian/ultima-backup.service" "$OUT/"

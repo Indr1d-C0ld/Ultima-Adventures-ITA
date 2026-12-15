@@ -42,7 +42,7 @@ Le caratteristiche crescono **usando le abilità**:
 | **Accampamento** (Camping) | **6,0%** | **4,5%** | **4,5%** |
 | Estrazione Mineraria (Mining), Taglialegna (Lumberjacking), Carpenteria (Carpentry) | 6,0% | – | – (Carpenteria: Des 1,5%) |
 | Pastorizia (Herding) | 4,9% | 1,9% | 0,8% |
-| Addestrare Animali (Animal Taming) | 4,2% | 0,6% | 1,2% |
+| Addomesticare Animali (Animal Taming) | 4,2% | 0,6% | 1,2% |
 | Fabbro (Blacksmithy) | 3,0% | – | – |
 | Lotta (Wrestling), Combattere con Mazza (Mace Fighting) | 2,7% | 0,3% | – |
 | Curiosare (Snooping) | – | **7,5%** | – |
@@ -133,7 +133,7 @@ Come funzionano:
 
 - fai **doppio clic** sul libro con l'abilità impostata in salita, fuori dal combattimento;
 - al logout inizi a studiare: fai **1 tentativo da 0,1 punti ogni 10 minuti** offline, fino a **200 tentativi (20 punti)** per sessione;
-- su abilità difficili (Addestrare Animali, Scassinare, Provocazione, Magia, Bushido, Ninjitsu, Cavalleria, Negromanzia) la probabilità di riuscita è dimezzata;
+- su abilità difficili (Addomesticare Animali, Scassinare, Provocazione, Magia, Bushido, Ninjitsu, Cavalleria, Negromanzia) la probabilità di riuscita è dimezzata;
 - dopo ogni sessione il libro ha l'**8%** di probabilità di sbriciolarsi;
 - se hai studiato almeno **5 ore**, al rientro hai **Alacrità** su quell'abilità per **30 minuti**;
 - il rilegatore ricompra i libri a 500 (standard), 2.500 (avanzati) e 10.000 (leggendari) monete d'oro.
@@ -514,14 +514,14 @@ Ogni volta che viaggi con la magia (Richiamo, Portale, incantesimi di viaggio di
 |---|---|
 | Intelligenza naturale | Int ÷ 20, da un minimo di **2** a un massimo di **6** (Int 60 = 3, 80 = 4, 100 = 5, 120 = 6) |
 | Pastorizia (Herding) | +1 a 80, +1 a 100, +2 a 120 (totale +4) |
-| Veterinaria + Conoscenza Animali + Addestrare Animali **tutte** ≥ 80 | +1 (e +2 se tutte ≥ 120) |
+| Veterinaria + Conoscenza Animali + Addomesticare Animali **tutte** ≥ 80 | +1 (e +2 se tutte ≥ 120) |
 | Atti "slot per animali" (dal mediatore di animali) | +1 ciascuno, fino a 5 |
 
 Il massimo teorico è **18**. Gli animali più forti occupano più posti: fino a 7 per un singolo animale potentissimo.
 
 ### Domare e tenere gli animali
 
-- **Domare**: fai doppio clic su Addestrare Animali e seleziona l'animale. Molti animali grigi si arrabbiano e chiamano i compagni!
+- **Domare**: fai doppio clic su Addomesticare Animali e seleziona l'animale. Molti animali grigi si arrabbiano e chiamano i compagni!
 - **Lealtà** (massimo 100): ogni 5 minuti c'è il 10% di probabilità di perdere 1–2 punti. Ogni cibo dato all'animale fa guadagnare da 3 a 10 punti. Sotto 10 l'animale "si guarda intorno disperato"; a 0, se non è legato, torna selvatico. Mettere l'animale nella stalla e riprenderlo riporta la lealtà al massimo.
 - Gli attacchi ad area dei tuoi animali possono ferire anche te e gli altri tuoi animali, tanto più quanto la lealtà è bassa.
 - **Legame** (bonding): dai da mangiare all'animale. Dopo **7 giorni** diventa legato: se muore puoi resuscitarlo. Serve un'abilità di domare sufficiente per quell'animale. Un animale legato morto e abbandonato sparisce dopo 1 giorno.
@@ -572,7 +572,7 @@ Ci sono **21 gilde**. Ti iscrivi dal **menu contestuale** del maestro di gilda (
 | Fabbri | Fabbro, Conoscenza Armi +20 |
 | Negromanti (Magia Nera) | Medicina Legale, Negromanzia, Parlare con gli Spiriti +10 |
 | Alchimisti | Alchimia, Cucina, Assaggiare +15 |
-| Druidi | Conoscenza Animali, Addestrare Animali, Pastorizia, Veterinaria +10; Cucina +5 |
+| Druidi | Conoscenza Animali, Addomesticare Animali, Pastorizia, Veterinaria +10; Cucina +5 |
 | Arcieri | Tiro con l'Arco +10, Costruzione Archi +20, Tattica +10 |
 | Carpentieri | Carpenteria, Taglialegna +20 |
 | Cartografi | Cartografia +30 |

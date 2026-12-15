@@ -95,6 +95,34 @@ namespace Server.Mobiles
 			}
 		}
 
+		/// <summary>Abilità chiesta: parola chiave del client («train magery») o nome italiano con «addestra».</summary>
+		private bool AbilitaChiesta( SpeechEventArgs e, out SkillName skill )
+		{
+			for( int i = 0; i < e.Keywords.Length; ++i )
+			{
+				int keyword = e.Keywords[i];
+				if( keyword == 0x154 ) { skill = SkillName.Anatomy; return true; }
+				if( keyword >= 0x6D && keyword <= 0x9C )
+				{
+					int index = keyword - 0x6D;
+					if( index >= 0 && index < m_KeywordTable.Length ) { skill = m_KeywordTable[index]; return true; }
+				}
+			}
+			if( AddestramentoItaliano.ChiedeAddestramento( e.Speech ) && AddestramentoItaliano.TrovaAbilita( e.Speech, out skill ) )
+				return true;
+			skill = SkillName.Alchemy;
+			return false;
+		}
+
+		private void InsegnaAbilita( SkillName toTrain, Mobile from )
+		{
+			Skill skill = m_Mobile.Skills[toTrain];
+			if( skill == null || m_Mobile.ValoreInsegnabile( toTrain, from ) <= 0 )
+				m_Mobile.Say( 501507 ); // 'Tis not something I can teach thee of.
+			else
+				m_Mobile.Teach( toTrain, from, 0, false );
+		}
+
 		public virtual bool WasNamed( string speech )
 		{
 			string name = m_Mobile.Name;
@@ -464,7 +492,7 @@ namespace Server.Mobiles
 						m_Mobile.PublicOverheadMessage( MessageType.Regular, 0x3B2, generalNumber );
 					}
 				}
-				else if( e.HasKeyword( 0x6C ) && WasNamed( e.Speech ) ) // *train
+				else if( ( e.HasKeyword( 0x6C ) || AddestramentoItaliano.ChiedeAddestramento( e.Speech ) ) && ( WasNamed( e.Speech ) || AddestramentoItaliano.MaestroPiuVicino( m_Mobile, e.Mobile ) ) ) // *train* / «addestra», anche senza nome per il maestro più vicino
 				{
 					if( m_Mobile.Combatant != null )
 					{
@@ -473,24 +501,25 @@ namespace Server.Mobiles
 					}
 					else
 					{
-						bool foundSomething = false;
-
-						Skills ourSkills = m_Mobile.Skills;
-						Skills theirSkills = e.Mobile.Skills;
-
-						for( int i = 0; i < ourSkills.Length && i < theirSkills.Length; ++i )
+						SkillName chiesta;
+						if( AbilitaChiesta( e, out chiesta ) )
 						{
-							Skill skill = ourSkills[i];
-							Skill theirSkill = theirSkills[i];
+							InsegnaAbilita( chiesta, e.Mobile );       // «addestra magia»: prezzo di quell'abilità
+						}
+						else
+						{
+							bool foundSomething = false;
 
-							if( skill != null && theirSkill != null && skill.Base >= 60.0 && m_Mobile.CheckTeach( skill.SkillName, e.Mobile ) )
+							Skills ourSkills = m_Mobile.Skills;
+							Skills theirSkills = e.Mobile.Skills;
+
+							for( int i = 0; i < ourSkills.Length && i < theirSkills.Length; ++i )
 							{
-								double toTeach = skill.Base / 3.0;
+								Skill skill = ourSkills[i];
+								Skill theirSkill = theirSkills[i];
 
-								if( toTeach > 42.0 )
-									toTeach = 42.0;
-
-								if( toTeach > theirSkill.Base )
+								// stesse regole del maestro (soglia 40, massimo TrainerMaxSkill): prima soglia 60 e massimo 42
+								if( skill != null && theirSkill != null && m_Mobile.ValoreInsegnabile( skill.SkillName, e.Mobile ) > theirSkill.Base )
 								{
 									int number = 1043059 + i;
 
@@ -505,34 +534,16 @@ namespace Server.Mobiles
 									foundSomething = true;
 								}
 							}
-						}
 
-						if( !foundSomething )
-							m_Mobile.Say( 501505 ); // Alas, I cannot teach thee anything.
+							if( !foundSomething )
+								m_Mobile.Say( 501505 ); // Alas, I cannot teach thee anything.
+						}
 					}
 				}
 				else
 				{
-					SkillName toTrain = (SkillName)(-1);
-
-					for( int i = 0; toTrain == (SkillName)(-1) && i < e.Keywords.Length; ++i )
-					{
-						int keyword = e.Keywords[i];
-
-						if( keyword == 0x154 )
-						{
-							toTrain = SkillName.Anatomy;
-						}
-						else if( keyword >= 0x6D && keyword <= 0x9C )
-						{
-							int index = keyword - 0x6D;
-
-							if( index >= 0 && index < m_KeywordTable.Length )
-								toTrain = m_KeywordTable[index];
-						}
-					}
-
-					if( toTrain != (SkillName)(-1) && WasNamed( e.Speech ) )
+					SkillName toTrain;
+					if( AbilitaChiesta( e, out toTrain ) && ( WasNamed( e.Speech ) || ( e.Keywords.Length > 0 && AddestramentoItaliano.MaestroPiuVicino( m_Mobile, e.Mobile ) ) ) )
 					{
 						if( m_Mobile.Combatant != null )
 						{
@@ -540,19 +551,7 @@ namespace Server.Mobiles
 							m_Mobile.PublicOverheadMessage( MessageType.Regular, 0x3B2, 501482 );
 						}
 						else
-						{
-							Skills skills = m_Mobile.Skills;
-							Skill skill = skills[toTrain];
-
-							if( skill == null || skill.Base < 60.0 || !m_Mobile.CheckTeach( toTrain, e.Mobile ) )
-							{
-								m_Mobile.Say( 501507 ); // 'Tis not something I can teach thee of.
-							}
-							else
-							{
-								m_Mobile.Teach( toTrain, e.Mobile, 0, false );
-							}
-						}
+							InsegnaAbilita( toTrain, e.Mobile );
 					}
 				}
 			}

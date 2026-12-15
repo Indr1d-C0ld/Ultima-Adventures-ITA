@@ -20,7 +20,7 @@ The below items are not rules to follow, but rules this particular server impose
 
 - Each account may have up to 5 houses, and they will not collapse due to age.
 
-- According to maritime law, Boats left unattended for 45 days may be commandeered. A character must use the boat to reset this timer.
+- According to maritime law, Boats left unattended for 60 days may be commandeered. A character must use the boat to reset this timer.
 
 - Talk to merchants and town criers, as they offer information and services that may help you on your adventure.
 

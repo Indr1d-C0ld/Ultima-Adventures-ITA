@@ -4,65 +4,135 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using Server;
+using Server.Accounting;
 using Server.Items;
 using Server.Mobiles;
+using Server.Regions;
 using Server.Spells;
 
 namespace Server.Misc
 {
 	/// <summary>
-	/// Prigione dello staff, gestita dal pannello di amministrazione. Un personaggio messo in prigione viene
-	/// portato nella cella (di base "Peter's Prison" su Serpent Island), non può lanciare incantesimi, combattere
-	/// né usare il menu "sono bloccato"; allo scadere della pena torna dov'era. I detenuti sono salvati in
-	/// Saves/Pannello/prigione.txt a ogni salvataggio del mondo (EventSink.WorldSave: il salvataggio automatico
-	/// sposta l'intera cartella Saves fra le copie, quindi il file va riscritto ogni volta) e a ogni cambiamento,
-	/// con una copia .bak; la pena continua dopo un riavvio.
+	/// Prigione dello staff, gestita dal pannello di amministrazione.
+	/// - La pena vale per l'ACCOUNT: ogni personaggio dell'account che entra in gioco finisce in cella
+	///   (prima bastava usare un altro personaggio).
+	/// - La durata scorre solo mentre l'account è in gioco (prima bastava aspettare disconnessi).
+	/// - La regione è di tipo Jail, il tipo che il gioco già controlla: niente Bracciale del Vincolo, Sacchetto
+	///   dell'Invio, viaggi magici, cancellazione del personaggio. Chi esce dalla regione in qualunque modo
+	///   (portale di un complice, ...) viene riportato subito in cella (OnExit), non più dopo 30 secondi.
+	/// - Allo scadere ogni personaggio torna dov'era.
+	/// Registro: Saves/Pannello/prigione.txt, riscritto a ogni salvataggio del mondo e a ogni cambiamento,
+	/// con copia .bak e lettura riga per riga.
 	/// </summary>
 	public static class PannelloPrigione
 	{
-		public class Detenuto
+		public class Origine
 		{
 			public Serial Serial;
-			public DateTime Inizio, Fine;          // Fine = DateTime.MaxValue: senza scadenza
-			public Map MappaOrigine;
-			public Point3D Origine;
-			public string Motivo = "", Autore = "";
+			public long Creato;                 // CreationTime.Ticks: un serial riusato da un personaggio nuovo non eredita la pena
+			public Map Mappa;
+			public Point3D Punto;
 		}
 
-		private static readonly Dictionary<Serial, Detenuto> m_Detenuti = new Dictionary<Serial, Detenuto>();
-		private static RegionePrigione m_Regione;
+		public class Detenuto
+		{
+			public string Account = "";
+			public Serial Serial;                // il personaggio imprigionato dal pannello (per l'elenco)
+			public DateTime Inizio;
+			public TimeSpan Residuo;             // TimeSpan.MaxValue = senza scadenza; scorre solo con l'account in gioco
+			public string Motivo = "", Autore = "";
+			public Dictionary<int, Origine> Origini = new Dictionary<int, Origine>();
 
-		public static Map Mappa { get { Map m = Map.Maps[PannelloConfig.Int( "PrigioneMappa", 3 )]; return m ?? Map.Malas; } }
-		public static Point3D Cella { get { return new Point3D( PannelloConfig.Int( "PrigioneX", 1960 ), PannelloConfig.Int( "PrigioneY", 1326 ), 0 ); } }
+			public bool SenzaScadenza { get { return Residuo == TimeSpan.MaxValue; } }
+			/// <summary>Fine stimata se l'account restasse in gioco da adesso.</summary>
+			public DateTime Fine { get { return SenzaScadenza ? DateTime.MaxValue : DateTime.UtcNow + Residuo; } }
+			public Map MappaOrigine { get { Origine o; return Origini.TryGetValue( Serial.Value, out o ) ? o.Mappa : null; } }
+			public Point3D Origine_ { get { Origine o; return Origini.TryGetValue( Serial.Value, out o ) ? o.Punto : Point3D.Zero; } }
+		}
+
+		private static readonly Dictionary<string, Detenuto> m_Detenuti = new Dictionary<string, Detenuto>( StringComparer.OrdinalIgnoreCase );
+		private static RegionePrigione m_Regione;
+		private static Map m_Mappa;
+		private static DateTime m_UltimoControllo = DateTime.UtcNow;
+
+		/// <summary>Mappa della cella: letta all'avvio, insieme all'area (una mappa cambiata a server acceso
+		/// manderebbe i detenuti fuori dalla regione).</summary>
+		public static Map Mappa
+		{
+			get
+			{
+				if ( m_Mappa != null ) return m_Mappa;
+				int id = PannelloConfig.Int( "PrigioneMappa", 3 );
+				Map m = id >= 0 && id < Map.Maps.Length ? Map.Maps[id] : null;
+				return m == null || m == Map.Internal ? Map.Malas : m;
+			}
+		}
+
+		/// <summary>La cella; se è fuori dall'area della prigione si usa il centro dell'area.</summary>
+		public static Point3D Cella
+		{
+			get
+			{
+				Point3D c = new Point3D( PannelloConfig.Int( "PrigioneX", 1960 ), PannelloConfig.Int( "PrigioneY", 1326 ), 0 );
+				if ( m_Regione != null && !m_Regione.Contains( c ) && m_Regione.Area.Length > 0 )
+				{
+					Rectangle3D r = m_Regione.Area[0];
+					c = new Point3D( r.Start.X + r.Width / 2, r.Start.Y + r.Height / 2, 0 );
+				}
+				return c;
+			}
+		}
+
 		public static IEnumerable<Detenuto> Elenco { get { return m_Detenuti.Values; } }
 
 		private static string File_ { get { return Path.Combine( Core.BaseDirectory, Path.Combine( "Saves", Path.Combine( "Pannello", "prigione.txt" ) ) ); } }
 
 		public static void Initialize()
 		{
-			Carica();
-			EventSink.WorldSave += new WorldSaveEventHandler( delegate( WorldSaveEventArgs e ) { Salva(); } );
-			// la regione copre l'edificio della prigione (di base Peter's Prison: 1946,1310 27x25)
+			m_Mappa = null;
+			m_Mappa = Mappa;
 			int x = PannelloConfig.Int( "PrigioneAreaX", 1946 ), y = PannelloConfig.Int( "PrigioneAreaY", 1310 );
 			int w = PannelloConfig.Int( "PrigioneAreaLarghezza", 27 ), h = PannelloConfig.Int( "PrigioneAreaAltezza", 25 );
-			m_Regione = new RegionePrigione( Mappa, new Rectangle2D( x, y, w, h ) );
+			m_Regione = new RegionePrigione( m_Mappa, new Rectangle2D( x, y, w, h ) );
 			m_Regione.Register();
-			Timer.DelayCall( TimeSpan.FromSeconds( 30 ), TimeSpan.FromSeconds( 30 ), new TimerCallback( Controlla ) );
+
+			Carica();
+			TogliOrfani();
+
+			EventSink.WorldSave += new WorldSaveEventHandler( delegate( WorldSaveEventArgs e ) { Salva(); } );
 			EventSink.Login += new LoginEventHandler( delegate( LoginEventArgs e )
 			{
-				Detenuto d;
-				if ( e.Mobile != null && m_Detenuti.TryGetValue( e.Mobile.Serial, out d ) )
-					Timer.DelayCall( TimeSpan.FromSeconds( 3 ), new TimerCallback( delegate { Avvisa( e.Mobile, d ); } ) );
+				Detenuto d = Trova( e.Mobile );
+				if ( d == null ) return;
+				Mobile m = e.Mobile;
+				Imprigiona( d, m );
+				Timer.DelayCall( TimeSpan.FromSeconds( 3 ), new TimerCallback( delegate { if ( Trova( m ) != null ) Avvisa( m, Trova( m ) ); } ) );
 			} );
+			m_UltimoControllo = DateTime.UtcNow;
+			Timer.DelayCall( TimeSpan.FromSeconds( 5 ), TimeSpan.FromSeconds( 5 ), new TimerCallback( Controlla ) );
 		}
 
-		public static bool InPrigione( Mobile m ) { return m != null && m_Detenuti.ContainsKey( m.Serial ); }
-		public static Detenuto Trova( Mobile m ) { Detenuto d; return m != null && m_Detenuti.TryGetValue( m.Serial, out d ) ? d : null; }
+		private static string NomeAccount( Mobile m )
+		{
+			Account a = m != null ? m.Account as Account : null;
+			return a != null ? a.Username : null;
+		}
+
+		public static bool AccountInPrigione( IAccount a ) { return a != null && m_Detenuti.ContainsKey( a.Username ); }
+		public static bool InPrigione( Mobile m ) { return Trova( m ) != null; }
+
+		public static Detenuto Trova( Mobile m )
+		{
+			string a = NomeAccount( m );
+			Detenuto d;
+			return a != null && m.AccessLevel == AccessLevel.Player && m_Detenuti.TryGetValue( a, out d ) ? d : null;
+		}
 
 		private static void Avvisa( Mobile m, Detenuto d )
 		{
-			string quanto = d.Fine == DateTime.MaxValue ? "finché lo staff non deciderà di liberarti" : "per altri " + Durata( d.Fine - DateTime.UtcNow );
+			string quanto = d.SenzaScadenza ? "finché lo staff non deciderà di liberarti" : "per altri " + Durata( d.Residuo ) + " di gioco";
 			m.SendMessage( 0x22, "Sei in prigione {0}. Motivo: {1}", quanto, d.Motivo.Length > 0 ? d.Motivo : "non indicato" );
+			m.SendMessage( 0x22, "La pena vale per tutti i personaggi dell'account e scorre solo mentre sei in gioco." );
 		}
 
 		public static string Durata( TimeSpan t )
@@ -106,73 +176,159 @@ namespace Server.Misc
 			return c.Count > 1 ? c[1] : c[0];
 		}
 
+		private static bool DentroLaPrigione( Mobile m )
+		{
+			Map map; Point3D p; Posizione( m, out map, out p );
+			return m_Regione != null && map == m_Regione.Map && m_Regione.Contains( p );
+		}
+
+		private static void InCella( Mobile m )
+		{
+			Map map = Mappa; Point3D c = Cella;
+			Sposta( m, new Point3D( c.X, c.Y, TrovaZ( map, c.X, c.Y ) ), map, false );
+		}
+
+		/// <summary>Porta in cella un personaggio dell'account, ricordando da dove veniva (la prima volta).</summary>
+		private static void Imprigiona( Detenuto d, Mobile m )
+		{
+			if ( m == null || m.Deleted || m.AccessLevel > AccessLevel.Player ) return;
+			Origine o;
+			if ( !d.Origini.TryGetValue( m.Serial.Value, out o ) || o.Creato != CreatoDi( m ) )
+			{
+				o = new Origine();
+				o.Serial = m.Serial; o.Creato = CreatoDi( m );
+				Posizione( m, out o.Mappa, out o.Punto );
+				if ( m_Regione != null && o.Mappa == m_Regione.Map && m_Regione.Contains( o.Punto ) ) { o.Mappa = null; }  // era già dentro: all'uscita va a Britain
+				d.Origini[m.Serial.Value] = o;
+			}
+			if ( !DentroLaPrigione( m ) )
+			{
+				InCella( m );
+				if ( m.NetState != null ) { m.FixedParticles( 0x376A, 9, 32, 5030, EffectLayer.Waist ); m.PlaySound( 0x204 ); }
+			}
+		}
+
+		private static long CreatoDi( Mobile m )
+		{
+			PlayerMobile pm = m as PlayerMobile;
+			return pm != null ? pm.CreationTime.Ticks : 0;
+		}
+
 		public static string Metti( Mobile m, double minuti, string motivo, string autore )
 		{
 			if ( m.AccessLevel > AccessLevel.Player ) throw new InvalidOperationException( "non si può imprigionare un membro dello staff" );
+			Account a = m.Account as Account;
+			if ( a == null ) throw new InvalidOperationException( "il personaggio non ha un account" );
 			Detenuto d;
-			bool nuovo = !m_Detenuti.TryGetValue( m.Serial, out d );
+			bool nuovo = !m_Detenuti.TryGetValue( a.Username, out d );
 			if ( nuovo )
 			{
 				d = new Detenuto();
-				d.Serial = m.Serial;
+				d.Account = a.Username;
 				d.Inizio = DateTime.UtcNow;
-				Posizione( m, out d.MappaOrigine, out d.Origine );
-				m_Detenuti[m.Serial] = d;
+				m_Detenuti[a.Username] = d;
 			}
-			d.Fine = minuti > 0 ? DateTime.UtcNow + TimeSpan.FromMinutes( minuti ) : DateTime.MaxValue;
+			d.Serial = m.Serial;
+			d.Residuo = minuti > 0 ? TimeSpan.FromMinutes( minuti ) : TimeSpan.MaxValue;
 			d.Motivo = motivo ?? ""; d.Autore = autore ?? "";
 
-			if ( nuovo )
-			{
-				Map map = Mappa; Point3D c = Cella;
-				Sposta( m, new Point3D( c.X, c.Y, TrovaZ( map, c.X, c.Y ) ), map, false );
-				if ( m.NetState != null ) { m.FixedParticles( 0x376A, 9, 32, 5030, EffectLayer.Waist ); m.PlaySound( 0x204 ); }
-			}
-			if ( m.NetState != null ) Avvisa( m, d );
+			Imprigiona( d, m );
+			for ( int i = 0; i < a.Length; i++ )
+				if ( a[i] != null && a[i] != m && a[i].NetState != null )
+					Imprigiona( d, a[i] );      // gli altri personaggi collegati; quelli scollegati all'accesso
+
+			for ( int i = 0; i < a.Length; i++ )
+				if ( a[i] != null && a[i].NetState != null ) Avvisa( a[i], d );
 			Salva();
-			return nuovo ? "messo in prigione" : "pena aggiornata";
+			return nuovo ? "messo in prigione (vale per tutto l'account " + a.Username + ")" : "pena aggiornata";
 		}
 
 		public static bool Libera( Mobile m, bool scaduta )
 		{
+			string a = NomeAccount( m );
+			return a != null && LiberaAccount( a, scaduta );
+		}
+
+		public static bool LiberaAccount( string account, bool scaduta )
+		{
 			Detenuto d;
-			if ( m == null || !m_Detenuti.TryGetValue( m.Serial, out d ) ) return false;
-			m_Detenuti.Remove( m.Serial );
-			Map map = d.MappaOrigine;
-			Point3D p = d.Origine;
-			if ( map == null || map == Map.Internal ) { map = Map.Trammel; p = new Point3D( 2992, 1056, TrovaZ( Map.Trammel, 2992, 1056 ) ); }   // Britain (Sosaria), se l'origine non è valida
-			Map ora; Point3D dove; Posizione( m, out ora, out dove );
-			if ( m_Regione != null && ora == m_Regione.Map && m_Regione.Contains( dove ) )
-				Sposta( m, p, map, false );
-			if ( m.NetState != null )
-				m.SendMessage( 0x3F, scaduta ? "La tua pena è terminata: sei di nuovo libero." : "Lo staff ti ha liberato dalla prigione." );
+			if ( account == null || !m_Detenuti.TryGetValue( account, out d ) ) return false;
+			m_Detenuti.Remove( account );
+			foreach ( Origine o in d.Origini.Values )
+			{
+				Mobile m = World.FindMobile( o.Serial );
+				if ( m == null || m.Deleted || CreatoDi( m ) != o.Creato || NomeAccount( m ) == null || !Insensitive.Equals( NomeAccount( m ), account ) ) continue;
+				Map map = o.Mappa;
+				Point3D p = o.Punto;
+				if ( map == null || map == Map.Internal ) { map = Map.Trammel; p = new Point3D( 2992, 1056, TrovaZ( Map.Trammel, 2992, 1056 ) ); }   // Britain (Sosaria), se l'origine non è valida
+				if ( DentroLaPrigione( m ) )
+					Sposta( m, p, map, false );
+				if ( m.NetState != null )
+					m.SendMessage( 0x3F, scaduta ? "La tua pena è terminata: sei di nuovo libero." : "Lo staff ti ha liberato dalla prigione." );
+			}
 			Salva();
 			return true;
 		}
 
+		/// <summary>Riporta subito in cella chi è uscito dalla regione (chiamata da RegionePrigione.OnExit).</summary>
+		public static void Riporta( Mobile m )
+		{
+			Detenuto d = Trova( m );
+			if ( d == null || m.Deleted || m.Map == null || m.Map == Map.Internal || DentroLaPrigione( m ) ) return;
+			Imprigiona( d, m );
+			m.SendMessage( 0x22, "Non puoi lasciare la prigione prima della fine della pena." );
+		}
+
 		private static void Controlla()
 		{
-			List<Detenuto> scaduti = new List<Detenuto>();
-			foreach ( Detenuto d in m_Detenuti.Values )
-				if ( d.Fine <= DateTime.UtcNow ) scaduti.Add( d );
-			foreach ( Detenuto d in scaduti )
-			{
-				Mobile m = World.FindMobile( d.Serial );
-				if ( m == null || m.Deleted ) { m_Detenuti.Remove( d.Serial ); Salva(); }
-				else Libera( m, true );
-			}
-			// chi è scappato in qualche modo viene riportato in cella
+			DateTime ora = DateTime.UtcNow;
+			TimeSpan passato = ora - m_UltimoControllo;
+			m_UltimoControllo = ora;
+			if ( passato < TimeSpan.Zero || passato > TimeSpan.FromMinutes( 5 ) ) passato = TimeSpan.Zero;   // orologio spostato o server fermo
+
+			List<string> scaduti = new List<string>();
+			List<string> orfani = new List<string>();
 			foreach ( Detenuto d in m_Detenuti.Values )
 			{
-				Mobile m = World.FindMobile( d.Serial );
-				if ( m == null || m.NetState == null || m.Map == null || m.Map == Map.Internal ) continue;
-				if ( m_Regione != null && !( m.Map == m_Regione.Map && m_Regione.Contains( m.Location ) ) )
+				Account a = Accounts.GetAccount( d.Account ) as Account;
+				if ( a == null ) { orfani.Add( d.Account ); continue; }
+				bool inGioco = false;
+				for ( int i = 0; i < a.Length; i++ )
 				{
-					Point3D c = Cella;
-					Sposta( m, new Point3D( c.X, c.Y, TrovaZ( Mappa, c.X, c.Y ) ), Mappa, false );
-					m.SendMessage( 0x22, "Non puoi lasciare la prigione prima della fine della pena." );
+					Mobile m = a[i];
+					if ( m == null || m.NetState == null ) continue;
+					inGioco = true;
+					if ( m.AccessLevel == AccessLevel.Player && !DentroLaPrigione( m ) )
+						Riporta( m );      // rete di sicurezza: nessuna via d'uscita dimenticata
+				}
+				if ( inGioco && !d.SenzaScadenza )
+				{
+					d.Residuo -= passato;
+					if ( d.Residuo <= TimeSpan.Zero ) scaduti.Add( d.Account );
 				}
 			}
+			foreach ( string s in orfani ) { m_Detenuti.Remove( s ); }
+			if ( orfani.Count > 0 ) Salva();
+			foreach ( string s in scaduti ) LiberaAccount( s, true );
+		}
+
+		/// <summary>Record di account cancellati o senza più personaggi validi.</summary>
+		private static void TogliOrfani()
+		{
+			List<string> via = new List<string>();
+			foreach ( Detenuto d in m_Detenuti.Values )
+			{
+				if ( Accounts.GetAccount( d.Account ) == null ) { via.Add( d.Account ); continue; }
+				List<int> morti = new List<int>();
+				foreach ( Origine o in d.Origini.Values )
+				{
+					Mobile m = World.FindMobile( o.Serial );
+					if ( m == null || m.Deleted || CreatoDi( m ) != o.Creato ) morti.Add( o.Serial.Value );
+				}
+				foreach ( int s in morti ) d.Origini.Remove( s );
+			}
+			foreach ( string s in via ) m_Detenuti.Remove( s );
+			if ( via.Count > 0 ) Console.WriteLine( "Prigione: {0} record di account inesistenti rimossi", via.Count );
 		}
 
 		// ------------------------------------------------------------------ salvataggio
@@ -182,11 +338,16 @@ namespace Server.Misc
 			{
 				Directory.CreateDirectory( Path.GetDirectoryName( File_ ) );
 				StringBuilder sb = new StringBuilder();
-				sb.Append( "# prigione v1: serial inizio fine mappa x y z motivo autore\n" );
+				sb.Append( "# prigione v2: A account serial inizio residuo(-1=senza scadenza) motivo autore / O account serial creato mappa x y z\n" );
 				foreach ( Detenuto d in m_Detenuti.Values )
-					sb.AppendFormat( CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\t{7}\t{8}\t{9}\n", d.Serial.Value, d.Inizio.Ticks, d.Fine.Ticks,
-						d.MappaOrigine != null ? d.MappaOrigine.MapID : -1, d.Origine.X, d.Origine.Y, d.Origine.Z, Pulisci( d.Motivo ), Pulisci( d.Autore ), "" );
-				File.WriteAllText( File_ + ".tmp", sb.ToString(), Encoding.UTF8 );
+				{
+					sb.AppendFormat( CultureInfo.InvariantCulture, "A\t{0}\t{1}\t{2}\t{3}\t{4}\t{5}\n", Pulisci( d.Account ), d.Serial.Value, d.Inizio.Ticks,
+						d.SenzaScadenza ? -1 : d.Residuo.Ticks, Pulisci( d.Motivo ), Pulisci( d.Autore ) );
+					foreach ( Origine o in d.Origini.Values )
+						sb.AppendFormat( CultureInfo.InvariantCulture, "O\t{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\n", Pulisci( d.Account ), o.Serial.Value, o.Creato,
+							o.Mappa != null ? o.Mappa.MapID : -1, o.Punto.X, o.Punto.Y, o.Punto.Z );
+				}
+				File.WriteAllText( File_ + ".tmp", sb.ToString(), new UTF8Encoding( false ) );
 				if ( File.Exists( File_ ) )
 				{
 					if ( File.Exists( File_ + ".bak" ) ) File.Delete( File_ + ".bak" );
@@ -202,16 +363,25 @@ namespace Server.Misc
 		private static void Carica()
 		{
 			// il file principale; se manca o è illeggibile, la copia precedente (.bak)
-			string file = File_;
-			if ( !File.Exists( file ) || !Leggi( file ) )
+			if ( !File.Exists( File_ ) || !Leggi( File_ ) )
 			{
 				if ( File.Exists( File_ + ".bak" ) && Leggi( File_ + ".bak" ) )
 					Console.WriteLine( "Prigione: usata la copia di riserva {0}", File_ + ".bak" );
 			}
-			if ( m_Detenuti.Count > 0 ) Console.WriteLine( "Prigione: {0} detenuti", m_Detenuti.Count );
+			if ( m_Detenuti.Count > 0 ) Console.WriteLine( "Prigione: {0} account in prigione", m_Detenuti.Count );
 		}
 
-		/// <summary>Legge il registro riga per riga: una riga rovinata non fa perdere le altre.</summary>
+		private static Map MappaDa( string s )
+		{
+			int mid = int.Parse( s, CultureInfo.InvariantCulture );
+			return mid >= 0 && mid < Map.Maps.Length ? Map.Maps[mid] : null;
+		}
+
+		private static int I( string s ) { return int.Parse( s, CultureInfo.InvariantCulture ); }
+		private static long L( string s ) { return long.Parse( s, CultureInfo.InvariantCulture ); }
+
+		/// <summary>Legge il registro riga per riga: una riga rovinata non fa perdere le altre. Capisce anche
+		/// il formato v1 (un personaggio per riga, con la data di fine).</summary>
 		private static bool Leggi( string file )
 		{
 			string[] righe;
@@ -219,52 +389,94 @@ namespace Server.Misc
 			catch ( Exception e ) { Console.WriteLine( "Prigione: lettura di {0} non riuscita: {1}", file, e.Message ); return false; }
 
 			int errori = 0;
-			foreach ( string riga in righe )
+			foreach ( string r0 in righe )
 			{
+				string riga = r0.TrimStart( '﻿' );
 				if ( riga.Length == 0 || riga[0] == '#' ) continue;
 				try
 				{
 					string[] c = riga.Split( '\t' );
-					if ( c.Length < 9 ) { errori++; continue; }
-					Detenuto d = new Detenuto();
-					d.Serial = (Serial)int.Parse( c[0], CultureInfo.InvariantCulture );
-					d.Inizio = new DateTime( long.Parse( c[1], CultureInfo.InvariantCulture ) );
-					d.Fine = new DateTime( long.Parse( c[2], CultureInfo.InvariantCulture ) );
-					int mid = int.Parse( c[3], CultureInfo.InvariantCulture );
-					d.MappaOrigine = mid >= 0 && mid < Map.Maps.Length ? Map.Maps[mid] : null;
-					d.Origine = new Point3D( int.Parse( c[4], CultureInfo.InvariantCulture ), int.Parse( c[5], CultureInfo.InvariantCulture ), int.Parse( c[6], CultureInfo.InvariantCulture ) );
-					d.Motivo = c[7]; d.Autore = c[8];
-					m_Detenuti[d.Serial] = d;
+					if ( c[0] == "A" && c.Length >= 7 )
+					{
+						Detenuto d = new Detenuto();
+						d.Account = c[1]; d.Serial = (Serial)I( c[2] ); d.Inizio = new DateTime( L( c[3] ) );
+						long res = L( c[4] );
+						d.Residuo = res < 0 ? TimeSpan.MaxValue : new TimeSpan( res );
+						d.Motivo = c[5]; d.Autore = c[6];
+						Detenuto vecchio;
+						if ( m_Detenuti.TryGetValue( d.Account, out vecchio ) ) d.Origini = vecchio.Origini;
+						m_Detenuti[d.Account] = d;
+					}
+					else if ( c[0] == "O" && c.Length >= 8 )
+					{
+						Detenuto d;
+						if ( !m_Detenuti.TryGetValue( c[1], out d ) ) { d = new Detenuto(); d.Account = c[1]; m_Detenuti[c[1]] = d; }
+						Origine o = new Origine();
+						o.Serial = (Serial)I( c[2] ); o.Creato = L( c[3] ); o.Mappa = MappaDa( c[4] );
+						o.Punto = new Point3D( I( c[5] ), I( c[6] ), I( c[7] ) );
+						d.Origini[o.Serial.Value] = o;
+					}
+					else if ( c.Length >= 9 && char.IsDigit( c[0][0] ) )
+					{
+						// formato v1: serial inizio fine mappa x y z motivo autore
+						Mobile m = World.FindMobile( (Serial)I( c[0] ) );
+						string acc = NomeAccount( m );
+						if ( acc == null ) { errori++; continue; }
+						DateTime fine = new DateTime( L( c[2] ) );
+						Detenuto d = new Detenuto();
+						d.Account = acc; d.Serial = m.Serial; d.Inizio = new DateTime( L( c[1] ) );
+						d.Residuo = fine == DateTime.MaxValue ? TimeSpan.MaxValue : ( fine > DateTime.UtcNow ? fine - DateTime.UtcNow : TimeSpan.Zero );
+						d.Motivo = c[7]; d.Autore = c[8];
+						Origine o = new Origine();
+						o.Serial = m.Serial; o.Creato = CreatoDi( m ); o.Mappa = MappaDa( c[3] );
+						o.Punto = new Point3D( I( c[4] ), I( c[5] ), I( c[6] ) );
+						d.Origini[o.Serial.Value] = o;
+						m_Detenuti[acc] = d;
+					}
+					else errori++;
 				}
 				catch { errori++; }
 			}
 			if ( errori > 0 ) Console.WriteLine( "Prigione: {0} righe illeggibili in {1}", errori, file );
 			return true;
 		}
-
 	}
 
-	/// <summary>Regione della prigione: niente magia, niente combattimento, niente fuga dal menu di aiuto.</summary>
-	public class RegionePrigione : Region
+	/// <summary>Regione della prigione. Deriva da Jail: il gioco blocca già lì Bracciale del Vincolo, Sacchetto
+	/// dell'Invio, viaggi magici e cancellazione del personaggio. In più: niente magia, combattimento, fuga dal
+	/// menu di aiuto; chi esce viene riportato in cella; i giocatori liberi non possono entrare a piedi.</summary>
+	public class RegionePrigione : Jail
 	{
 		public RegionePrigione( Map map, Rectangle2D area ) : base( "Prigione dello staff", map, 200, area ) { }
 
-		private static bool Detenuto( Mobile m ) { return m != null && m.AccessLevel == AccessLevel.Player; }
+		private static bool Giocatore( Mobile m ) { return m != null && m.Player && m.AccessLevel == AccessLevel.Player; }
 
 		public override bool OnBeginSpellCast( Mobile m, ISpell s )
 		{
-			if ( Detenuto( m ) ) { m.SendMessage( 0x22, "In prigione la magia non funziona." ); return false; }
+			if ( Giocatore( m ) ) { m.SendMessage( 0x22, "In prigione la magia non funziona." ); return false; }
 			return base.OnBeginSpellCast( m, s );
 		}
 
-		public override bool AllowHarmful( Mobile from, Mobile target ) { return !Detenuto( from ) && base.AllowHarmful( from, target ); }
-		public override bool CanUseStuckMenu( Mobile m ) { return !Detenuto( m ) && base.CanUseStuckMenu( m ); }
+		public override bool AllowHarmful( Mobile from, Mobile target ) { return !Giocatore( from ) && base.AllowHarmful( from, target ); }
+		public override bool CanUseStuckMenu( Mobile m ) { return !Giocatore( m ) && base.CanUseStuckMenu( m ); }
 		public override bool AllowHousing( Mobile from, Point3D p ) { return false; }
 
-		public override void OnEnter( Mobile m )
+		public override bool OnMoveInto( Mobile m, Direction d, Point3D newLocation, Point3D oldLocation )
 		{
-			if ( Detenuto( m ) && !PannelloPrigione.InPrigione( m ) && m.Player )
-				m.SendMessage( 0x22, "Sei entrato nella prigione dello staff." );
+			// un complice non entra a piedi a portare oggetti o aprire portali dall'interno
+			if ( Giocatore( m ) && !PannelloPrigione.InPrigione( m ) )
+			{
+				m.SendMessage( 0x22, "La prigione dello staff è chiusa ai visitatori." );
+				return false;
+			}
+			return base.OnMoveInto( m, d, newLocation, oldLocation );
+		}
+
+		public override void OnExit( Mobile m )
+		{
+			base.OnExit( m );
+			if ( Giocatore( m ) && PannelloPrigione.InPrigione( m ) )
+				Timer.DelayCall( TimeSpan.Zero, new TimerCallback( delegate { PannelloPrigione.Riporta( m ); } ) );
 		}
 	}
 }

@@ -677,7 +677,7 @@ PAGINE.moderazione = {
     this.cella = { mappa: r.mappa, x: r.x, y: r.y };
     box.innerHTML = r.detenuti.length ? `<div class="tab-wrap"><table class="t"><tr><th>Personaggio</th><th>Motivo</th><th>Dal</th><th>Fine della pena</th><th>Da</th><th></th></tr>${r.detenuti.map(d => `<tr>
       <td><a href="#" data-s="${d.serial}">${esc(d.nome)}</a> ${d.online ? `<span class="tag verde">online</span>` : ""}<div class="dim" style="font-size:12px">${esc(d.account || "")} · prima era a ${esc(d.origine)}</div></td>
-      <td>${esc(d.motivo || "—")}</td><td>${data(d.inizio)}</td><td>${d.fine ? `${data(d.fine)}<div class="dim" style="font-size:12px">${tra(d.fine)}</div>` : `<span class="tag rosso">senza scadenza</span>`}</td><td class="muted">${esc(d.autore || "—")}</td>
+      <td>${esc(d.motivo || "—")}</td><td>${data(d.inizio)}</td><td>${d.residuo_min >= 0 ? `ancora ${durata(d.residuo_min * 60)} di gioco<div class="dim" style="font-size:12px">la pena scorre solo con l'account in gioco${d.online ? "" : " (ora è fuori gioco)"}</div>` : `<span class="tag rosso">senza scadenza</span>`}</td><td class="muted">${esc(d.autore || "—")}</td>
       <td style="white-space:nowrap;text-align:right"><button class="btn piccolo verde" data-l="${d.serial}">Libera</button></td></tr>`).join("")}</table></div>`
       : `<div class="vuoto">Nessuno è in prigione. La cella è a ${esc(nomeMappa(r.mappa))} ${r.x}, ${r.y}.</div>`;
     $$("a[data-s]", box).forEach(a => a.onclick = e => { e.preventDefault(); schedaPersonaggio(+a.dataset.s); });

@@ -40,6 +40,8 @@ namespace Server.Scripts.Commands
 
 			Register( "MagicFinale", AccessLevel.Player, new CommandEventHandler( MagicFinale_OnCommand ) );
 
+			Register( "DominateCreature", AccessLevel.Player, new CommandEventHandler( DominateCreature_OnCommand ) );   // citato da libro e manuale, mancava
+
 			Register( "PoisonCarol", AccessLevel.Player, new CommandEventHandler( PoisonCarol_OnCommand ) );
 
 			Register( "PoisonThrenody", AccessLevel.Player, new CommandEventHandler( PoisonThrenody_OnCommand ) );
@@ -302,7 +304,23 @@ namespace Server.Scripts.Commands
 
 		}
 
+		[Usage( "DominateCreature" )]
+		[Description( "Casts DominateCreature" )]
+		public static void DominateCreature_OnCommand( CommandEventArgs e )
+		{
+			Mobile from = e.Mobile;
+
+			if ( !Multis.DesignContext.Check( e.Mobile ) )
+				return; // They are customizing
+
+			if ( HasSpell( from, 367 ) )
+				new DominateCreatureSong( e.Mobile, null ).Cast();
+			else
+				from.SendLocalizedMessage( 500015 ); // You do not have that spell!
+		}
+
 		[Usage( "PoisonCarol" )]
+
 		[Description( "Casts PoisonCarol" )]
 		public static void PoisonCarol_OnCommand( CommandEventArgs e )
 		{

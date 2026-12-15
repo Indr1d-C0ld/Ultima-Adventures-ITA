@@ -1284,7 +1284,7 @@ namespace Server.Mobiles
 					string t = a.Trim();
 					// solo lettere, spazi, apostrofi e jolly: niente caratteri speciali delle regex
 					if ( t.Length > 0 && Regex.IsMatch( t, @"^[\p{L}\p{N} '*\-]+$" ) && !t.Equals( en, StringComparison.OrdinalIgnoreCase ) )
-						alts.Add( t );
+						alts.Add( ConfiniDiParola( t ) );
 				}
 
 				if ( alts.Count > 0 )
@@ -1292,7 +1292,18 @@ namespace Server.Mobiles
 			}
 		}
 
+		/// <summary>Nei modelli italiani uno spazio accanto al jolly vale come confine di parola: "* oro *" trova
+		/// «oro» e «d'oro» ma non «lavoro» o «tesoro», anche a inizio o fine frase (lo spazio letterale non c'è).
+		/// Gli spazi fra due parole accettano uno o più spazi.</summary>
+		private static string ConfiniDiParola( string t )
+		{
+			t = Regex.Replace( t, @"(?<=\*|^) (?=[\p{L}\p{N}])", @"\b" );
+			t = Regex.Replace( t, @"(?<=[\p{L}\p{N}]) (?=\*|$)", @"\b" );
+			return t.Replace( " ", @"\s+" );
+		}
+
 		public static string[] Get( string en )
+
 		{
 			Load();
 			string[] r;

@@ -530,16 +530,20 @@ namespace Server.Misc
 			foreach ( PannelloPrigione.Detenuto d in PannelloPrigione.Elenco )
 			{
 				Mobile m = World.FindMobile( d.Serial );
-				Account a = m != null ? m.Account as Account : null;
+				Account a = Accounts.GetAccount( d.Account ) as Account;
+				bool online = false;
+				if ( a != null ) for ( int i = 0; i < a.Length; i++ ) if ( a[i] != null && a[i].NetState != null ) online = true;
 				j.Ogg();
 				j.K( "serial" ).N( d.Serial.Value );
 				j.K( "nome" ).S( m != null ? m.Name : "?" );
-				j.K( "account" ).S( a != null ? a.Username : null );
-				j.K( "online" ).B( m != null && m.NetState != null );
+				j.K( "account" ).S( d.Account );
+				j.K( "online" ).B( online );
 				j.K( "inizio" ).S( DateTime.SpecifyKind( d.Inizio, DateTimeKind.Utc ).ToString( "o" ) );
-				j.K( "fine" ).S( d.Fine == DateTime.MaxValue ? null : DateTime.SpecifyKind( d.Fine, DateTimeKind.Utc ).ToString( "o" ) );
+				j.K( "fine" ).S( d.SenzaScadenza ? null : DateTime.SpecifyKind( d.Fine, DateTimeKind.Utc ).ToString( "o" ) );
+				j.K( "residuo_min" ).D( d.SenzaScadenza ? -1 : d.Residuo.TotalMinutes );
 				j.K( "motivo" ).S( d.Motivo ); j.K( "autore" ).S( d.Autore );
-				j.K( "origine" ).S( String.Format( "{0} {1},{2}", d.MappaOrigine != null ? d.MappaOrigine.Name : "?", d.Origine.X, d.Origine.Y ) );
+				j.K( "personaggi" ).N( d.Origini.Count );
+				j.K( "origine" ).S( String.Format( "{0} {1},{2}", d.MappaOrigine != null ? d.MappaOrigine.Name : "?", d.Origine_.X, d.Origine_.Y ) );
 				j.Fine();
 			}
 			j.FineArr(); j.Fine();
@@ -721,7 +725,9 @@ namespace Server.Misc
 					Map map = mid >= 0 && mid < Map.Maps.Length ? Map.Maps[mid] : null;
 					if ( map == null || map == Map.Internal ) throw new RichiestaErrata( "mappa non valida" );
 					if ( x < 0 || y < 0 || x >= map.Width || y >= map.Height ) throw new RichiestaErrata( "coordinate fuori dalla mappa" );
+					if ( PannelloPrigione.InPrigione( m ) ) throw new RichiestaErrata( m.Name + " è in prigione: liberalo prima di spostarlo" );
 					if ( !int.TryParse( p["z"], out z ) ) z = PannelloPrigione.TrovaZ( map, x, y );
+
 					Point3D dest = new Point3D( x, y, z );
 					bool online = m.NetState != null;
 					PannelloPrigione.Sposta( m, dest, map, true );

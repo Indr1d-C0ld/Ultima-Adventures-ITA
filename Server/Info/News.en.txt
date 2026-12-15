@@ -33,5 +33,5 @@ g) some commands you might want to know:
 [c: chat 
 [lottery: check the lottery
 [gravedigger: call a gravedigger to seek your corpse for a fee
-[changecharacters:  change you character (must be in house/inn)
+[ChangeCharacter:   change your character (must be in house/inn)
 [Afk:  let others know you are not at the computer!

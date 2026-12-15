@@ -11,5 +11,11 @@ namespace Server.Regions
 		{
 			// NOT USED
 		}
+
+		// usato dalla prigione dello staff (PannelloPrigione.cs)
+		public Jail( string name, Map map, int priority, params Rectangle2D[] area ) : base( name, map, priority, area )
+		{
+		}
+
 	}
 }

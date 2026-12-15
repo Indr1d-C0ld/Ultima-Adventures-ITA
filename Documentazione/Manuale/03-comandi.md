@@ -199,7 +199,7 @@ Le parole chiave si **dicono** nella chat normale, senza `[`, stando vicino al P
 | "mercante vendi" / "vendi" / "vendere" | "vendor sell" / "sell" | Apre la lista di ciò che il mercante compra da te |
 | — | "restock" | Ti dice quanto manca al prossimo rifornimento (avviene ogni 2 ore) |
 | — | "vendor explain" o "<nome> explain" | Spiega il mestiere del mercante |
-| "addestra" / "insegna" / "addestrami" | "train" | Elenca le abilità che il PNG può insegnarti. Poi di' il nome dell'abilità per il prezzo e lascia l'oro sul PNG |
+| "addestra" / "insegna" / "addestrami" | "train" | Elenca le abilità che il PNG può insegnarti (risponde il maestro più vicino, o quello chiamato per nome). "addestra magia", "insegnami guarigione": prezzo di quell'abilità; poi lascia l'oro sul PNG |
 | "spostati" | "move" | Chiede al PNG di spostarsi |
 | "che ore" / "che ora" | "time" | Ti dice l'ora |
 

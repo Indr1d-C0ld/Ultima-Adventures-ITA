@@ -7535,6 +7535,27 @@ namespace Server.Mobiles
 		#region Teaching
 		public virtual bool CanTeach{ get{ return false; } }
 
+		/// <summary>Valore fino a cui questo maestro insegna l'abilità a from (0 = non la insegna).
+		/// Stesse regole di CheckTeachSkills: metà della propria abilità, almeno 20, al massimo TrainerMaxSkill;
+		/// i cloni dei personaggi insegnano fino a 80 le abilità che hanno a 100.</summary>
+		public double ValoreInsegnabile( SkillName skill, Mobile from )
+		{
+			if ( !CheckTeach( skill, from ) )
+				return 0;
+			Skill s = Skills[skill];
+			if ( s == null )
+				return 0;
+			if ( this is CloneCharacterOnLogout.CharacterClone )
+				return s.BaseFixedPoint >= 1000 ? 80.0 : 0;
+			int maxTeach = (int)( MyServerSettings.TrainerMaxSkill() * 10 );
+			int b = s.BaseFixedPoint / 2;
+			if ( b > maxTeach )
+				b = maxTeach;
+			if ( b < 200 )
+				return 0;
+			return b / 10.0;
+		}
+
 		public virtual bool CheckTeach( SkillName skill, Mobile from )
 		{
 			if ( !CanTeach )
@@ -7970,25 +7991,10 @@ namespace Server.Mobiles
 
 					if ( skill != null && theirSkill != null && CheckTeach( skill.SkillName, from ) )
 					{
-						if ( ( this is CloneCharacterOnLogout.CharacterClone && skill.Base >= 100.0 ) || ( !(this is CloneCharacterOnLogout.CharacterClone) && skill.Base >= 60.0 ))
-						{
-							double toTeach = 0;
-							if (this is CloneCharacterOnLogout.CharacterClone)
-							{
-								toTeach = 80.0;
-							}
-							else
-							{
-								toTeach = skill.Base / 3.0;
-
-								if ( toTeach > 42.0 )
-									toTeach = 42.0;
-
-							}
-
-							if (toTeach > 0)
-								list.Add( new TeachEntry( (SkillName)i, this, from, ( toTeach > theirSkill.Base ) ) );
-						}
+						// stesse regole di CheckTeachSkills (prima: soglia 60 e massimo 42, diverse da ciò che il maestro insegna davvero)
+						double toTeach = ValoreInsegnabile( skill.SkillName, from );
+						if ( toTeach > 0 )
+							list.Add( new TeachEntry( (SkillName)i, this, from, ( toTeach > theirSkill.Base ) ) );
 
 					}
 				}

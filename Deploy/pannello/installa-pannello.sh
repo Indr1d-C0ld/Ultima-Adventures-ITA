@@ -52,7 +52,32 @@ echo "== Script del server (tutti, dal repository; i precedenti sono in $DEST/sc
 tar -cf - -C "$TMP/script" Scripts | tar -xf - -C "$SRV" --no-same-owner --no-same-permissions
 chown -R $UTENTE:$UTENTE "$SRV/Scripts"
 find "$SRV/Scripts" -type f -name '*.cs' -exec chmod 644 {} +
+if [ -d "$TMP/dati" ]; then
+  echo "== Dati del gioco (parole chiave italiane dei dialoghi)"
+  ( cd "$TMP/dati" && find . -type f -print0 ) | while IFS= read -r -d '' f; do
+    install -D -o $UTENTE -g $UTENTE -m 644 "$TMP/dati/$f" "$SRV/$f"
+  done
+fi
+
+echo "== Correzioni ai testi (idempotenti: le modifiche fatte dal pannello restano)"
+INFO="$SRV/Info"
+[ -f "$INFO/News.txt" ] && sed -i 's/\[changecharacters: cambia personaggio/[ChangeCharacter: cambia personaggio/' "$INFO/News.txt"
+[ -f "$INFO/News.en.txt" ] && sed -i 's/\[changecharacters:  change you character/[ChangeCharacter:   change your character/' "$INFO/News.en.txt"
+[ -f "$INFO/Rules.txt" ] && sed -i 's/incustodita per 45 giorni/incustodita per 60 giorni/' "$INFO/Rules.txt"
+[ -f "$INFO/Rules.en.txt" ] && sed -i 's/unattended for 45 days/unattended for 60 days/' "$INFO/Rules.en.txt"
+G="$SRV/Data/Guida/11-progressione.txt"
+[ -f "$G" ] && sed -i 's|un.abilità: di. "addestra" o "insegna"\.|un'"'"'abilità: di'"'"' "addestra" per l'"'"'elenco, oppure "addestra" e il nome dell'"'"'abilità (per esempio "addestra magia") per il prezzo.|' "$G"
+# la cronaca dei banditori conteneva la storia dello shard inglese originale: si azzera una volta sola
+if [ ! -f "$SRV/Data/cronaca-azzerata.txt" ]; then
+  echo "== Cronaca dei banditori azzerata (una tantum)"
+  for f in adventures quests battles deaths journies misc murderers; do
+    [ -f "$INFO/$f.txt" ] && : > "$INFO/$f.txt"
+  done
+  date -Iseconds > "$SRV/Data/cronaca-azzerata.txt"; chown $UTENTE:$UTENTE "$SRV/Data/cronaca-azzerata.txt"
+fi
+
 if [ -n "$INDIRIZZO" ]; then
+
   echo "$INDIRIZZO" > "$SRV/Data/indirizzo-pubblico.txt"; chown $UTENTE:$UTENTE "$SRV/Data/indirizzo-pubblico.txt"
 fi
 [ -n "$INDIRIZZO" ] || INDIRIZZO=$(cat "$SRV/Data/indirizzo-pubblico.txt" 2>/dev/null || hostname -f)

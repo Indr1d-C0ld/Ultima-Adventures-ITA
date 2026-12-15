@@ -37,5 +37,5 @@ g) Comandi utili:
 [corpse: ritrova il tuo cadavere (anche da spirito)
 [lottery: la lotteria
 [gravedigger: paga un becchino per recuperare il tuo cadavere
-[changecharacters: cambia personaggio (in casa o in locanda)
+[ChangeCharacter: cambia personaggio (in casa o in locanda)
 [afk: segnala che sei lontano dalla tastiera

@@ -141,7 +141,37 @@ async def sonda(request):
     return web.Response(status=503, text=g.stato + "\n", headers=h)
 
 
+@routes.get("/api/locale/stato")
+async def stato_locale(request):
+    """Stato per il bot di amministrazione sulla stessa macchina: solo da 127.0.0.1 e senza X-Forwarded-For
+    (le richieste che passano da Apache lo hanno sempre). Niente password né indirizzi IP dei giocatori."""
+    if request.remote not in ("127.0.0.1", "::1") or "X-Forwarded-For" in request.headers:
+        raise web.HTTPForbidden()
+    app = request.app
+    g = app["gioco"]
+    st = app.get("ultimo_stato") or {}
+    out = {"ok": True, "stato": g.stato, "avviato_il": g.avviato_il, "ultimo_codice": g.ultimo_codice,
+           "arresto_voluto": g.arresto_voluto, "riavvio_previsto": g.riavvio_previsto,
+           "crash_totali": g.crash_totali, "ultimo_crash": g.ultimo_crash, "riavvio_sospeso": g.riavvio_sospeso,
+           "pannello_avviato": app["avviato"], "online": st.get("online"), "account": st.get("account"),
+           "pagine_aiuto": st.get("pagine_aiuto"), "ultimo_salvataggio": st.get("ultimo_salvataggio"),
+           "salvataggi_automatici": st.get("salvataggi_automatici"), "nomi": None}
+    conto = app.get("conto")
+    out["conto_alla_rovescia"] = ({"azione": conto["azione"], "alle": conto["alle"]}
+                                  if conto and not conto["task"].done() else None)
+    backup = app["backup"].elenco()
+    notturni = [b for b in backup if b["etichetta"] == "notturno"]
+    out["ultimo_backup"] = backup[0] if backup else None
+    out["ultimo_backup_notturno"] = notturni[0] if notturni else None
+    if request.query.get("nomi") and g.stato == "acceso":
+        gg = await app["api"].chiama("giocatori")
+        if gg.get("ok"):
+            out["nomi"] = [x.get("nome") for x in gg["giocatori"]]
+    return J(out, headers={"Cache-Control": "no-store"})
+
+
 # ------------------------------------------------------------------------------------------- accesso
+
 @routes.post("/api/login")
 async def login(request):
     app = request.app

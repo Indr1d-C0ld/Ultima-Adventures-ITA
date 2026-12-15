@@ -104,6 +104,9 @@ class Gioco:
         self.riavvio_previsto: float | None = None
         self.ps = None
         self.crash: list[float] = []
+        self.crash_totali = 0               # dall'avvio del pannello (per il bot Telegram)
+        self.ultimo_crash: float | None = None
+        self.riavvio_sospeso = False        # troppi crash: il pannello ha smesso di riavviare
         self.api = None                    # ApiGioco, per l'arresto senza console
         self.su_avvio = None               # richiamate dal pannello (statistiche)
         self.su_fine = None
@@ -165,6 +168,8 @@ class Gioco:
         self.stato = "avvio"
         self.arresto_voluto = False
         self.uscita_richiesta = None
+        self.riavvio_sospeso = False
+
         self.riga("pannello", "avvio del server di gioco")
         try:
             self.proc = await asyncio.create_subprocess_exec(
@@ -259,6 +264,9 @@ class Gioco:
                 self.riga("pannello", f"server di gioco terminato inaspettatamente (codice {code})")
                 ora = time.time()
                 self.crash = [t for t in self.crash if ora - t < 600] + [ora]
+                self.crash_totali += 1
+                self.ultimo_crash = ora
+                self.riavvio_sospeso = len(self.crash) > 3
                 if self.cfg.get("riavvio_automatico", True) and len(self.crash) <= 3:
                     self.riga("pannello", "riavvio automatico tra 15 secondi")
                     self._pianifica_riavvio(15)

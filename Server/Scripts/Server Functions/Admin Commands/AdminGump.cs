@@ -3103,7 +3103,8 @@ namespace Server.Gumps
                 InvokeCommand("Save");
 
             Server.Misc.DiscordBridge.ReportConsoleShutdownOrRestart(restart, save);
-            Core.Kill(restart);
+            Server.Misc.PannelloSupervisione.Esci(restart);
+
         }
 
         private void InvokeCommand(string c)

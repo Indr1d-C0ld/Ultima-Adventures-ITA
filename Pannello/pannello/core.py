@@ -4,11 +4,14 @@ from __future__ import annotations
 import asyncio
 import collections
 import datetime as dt
+import fcntl
 import glob
 import json
 import logging
 import os
+import re
 import secrets
+import shutil
 import signal
 import sqlite3
 import tarfile
@@ -33,7 +36,8 @@ PREDEFINITI = {
     "porta_gioco": 2593,
     "fifo": "/opt/ultima-adventures/console.fifo",
     "backup_dir": "/var/backups/ultima-adventures",
-    "backup_da_tenere": 20,
+    "backup_da_tenere": 20,               # per etichetta (pannello, manuale, ...)
+    "backup_notturni_da_tenere": 14,
     "data_dir": "",                        # vuoto = <pannello>/data
     "mappe_dir": "",                       # vuoto = <pannello>/mappe
     "campionamento_s": 60,
@@ -59,8 +63,29 @@ class Config(dict):
 
 
 # ---------------------------------------------------------------------------------------- server di gioco
+PREFISSO_USCITA = "[pannello-uscita] "      # riga scritta dal gioco (PannelloSupervisione.cs) prima di uscire
+_SEPARATORI = {"\x85", "\u2028", "\u2029"}
+
+
+def comando_vietato(testo: str) -> str | None:
+    """Controlla un comando per la console del gioco (pannello e FIFO). Restituisce il motivo del rifiuto o None.
+    Un a capo dentro il comando ne farebbe due righe: "help" + a capo + "shutdown nosave" spegneva il mondo."""
+    if any(ord(c) < 32 or ord(c) == 127 or c in _SEPARATORI for c in testo):
+        return "il comando non può contenere a capo o caratteri di controllo"
+    parole = testo.strip().lower().split()
+    prima = parole[0] if parole else ""
+    if prima in ("shutdown", "restart"):
+        return "per spegnere o riavviare usa i pulsanti del pannello"
+    if prima == "pages":
+        return "le richieste di aiuto si gestiscono dalla pagina Aiuto del pannello"
+    return None
+
+
 class Gioco:
-    """Avvia e ferma il server di gioco (mono AdventuresServer.exe) come processo figlio del pannello."""
+    """Avvia e ferma il server di gioco (mono AdventuresServer.exe) come processo figlio del pannello.
+    Un solo processo alla volta: avvio, arresto e riavvio passano da un unico lock e lo stato cambia prima di
+    ogni attesa. Il gioco parte con UA_PANNELLO=1: un riavvio o uno spegnimento chiesto dall'interno del gioco
+    scrive una riga di servizio ed esce senza lanciare copie; il pannello decide se riavviarlo."""
 
     def __init__(self, cfg: Config):
         self.cfg = cfg
@@ -71,12 +96,17 @@ class Gioco:
         self.avviato_il: float | None = None
         self.ultimo_codice: int | None = None
         self.arresto_voluto = False
+        self.uscita_richiesta: str | None = None   # "arresto" | "riavvio", annunciata dal gioco
         self.token = self._token()
+        self.lock = asyncio.Lock()
         self._lettore = None
-        self._fifo_task = None
+        self._riavvio_task: asyncio.Task | None = None
+        self.riavvio_previsto: float | None = None
         self.ps = None
         self.crash: list[float] = []
-        self.su_avvio = None               # richiamata dal pannello (statistiche) a ogni avvio
+        self.api = None                    # ApiGioco, per l'arresto senza console
+        self.su_avvio = None               # richiamate dal pannello (statistiche)
+        self.su_fine = None
 
     def _token(self) -> str:
         path = os.path.join(self.cfg["server_dir"], "Data", "pannello-token.txt")
@@ -88,9 +118,9 @@ class Gioco:
         except OSError:
             pass
         t = secrets.token_hex(24)
-        with open(path, "w") as f:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
             f.write(t)
-        os.chmod(path, 0o600)
         return t
 
     def riga(self, src: str, testo: str):
@@ -102,24 +132,91 @@ class Gioco:
     def acceso(self) -> bool:
         return self.proc is not None and self.proc.returncode is None
 
+    # ---- comandi pubblici: un'operazione alla volta
     async def avvia(self):
-        if self.acceso:
-            raise RuntimeError("il server di gioco è già acceso")
+        async with self.lock:
+            await self._avvia()
+
+    async def ferma(self) -> bool:
+        async with self.lock:
+            return await self._ferma()
+
+    async def riavvia(self):
+        async with self.lock:
+            await self._ferma()
+            await asyncio.sleep(2)
+            await self._avvia()
+
+    def annulla_riavvio(self):
+        t, self._riavvio_task, self.riavvio_previsto = self._riavvio_task, None, None
+        if t and not t.done() and t is not asyncio.current_task():
+            t.cancel()
+
+    # ---- da chiamare con il lock preso
+    async def _avvia(self):
+        self.annulla_riavvio()
+        if self.acceso or self.stato != "spento":
+            raise RuntimeError("il server di gioco è già acceso" if self.acceso else f"operazione in corso ({self.stato})")
         exe = os.path.join(self.cfg["server_dir"], "AdventuresServer.exe")
         argv = [self.cfg["mono"], "--server", exe, "-service"]
         env = dict(os.environ)
         env["PATH"] = os.path.dirname(self.cfg["mono"]) + ":" + env.get("PATH", "")
-        self.riga("pannello", "avvio del server di gioco")
-        self.arresto_voluto = False
+        env["UA_PANNELLO"] = "1"
         self.stato = "avvio"
-        self.proc = await asyncio.create_subprocess_exec(
-            *argv, cwd=self.cfg["server_dir"], env=env, stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, start_new_session=True)
+        self.arresto_voluto = False
+        self.uscita_richiesta = None
+        self.riga("pannello", "avvio del server di gioco")
+        try:
+            self.proc = await asyncio.create_subprocess_exec(
+                *argv, cwd=self.cfg["server_dir"], env=env, stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, start_new_session=True)
+        except Exception:
+            self.stato = "spento"
+            raise
         self.avviato_il = time.time()
         self.ps = psutil.Process(self.proc.pid) if psutil else None
         if self.ps:
             self.ps.cpu_percent(None)
+        if self.su_avvio:
+            try:
+                self.su_avvio()
+            except Exception:
+                log.exception("su_avvio")
         self._lettore = asyncio.create_task(self._leggi(self.proc))
+
+    async def _ferma(self) -> bool:
+        """Salva il mondo e spegne il gioco. Restituisce True se il gioco ha confermato il salvataggio."""
+        self.annulla_riavvio()
+        if not self.acceso:
+            return True
+        self.arresto_voluto = True
+        self.stato = "arresto"
+        self.riga("pannello", "arresto: salvataggio del mondo e chiusura")
+        chiesto = False
+        if self.api is not None:          # prima via API: non dipende dallo stato della console
+            r = await self.api.chiama("arresta", post={})
+            chiesto = bool(r.get("ok"))
+        if not chiesto:
+            try:
+                await self._scrivi("shutdown")
+            except Exception:
+                pass
+        proc = self.proc
+        try:
+            await asyncio.wait_for(proc.wait(), self.cfg["stop_timeout_s"])
+        except asyncio.TimeoutError:
+            self.riga("pannello", "il server non si è chiuso in tempo: SIGTERM")
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+                await asyncio.wait_for(proc.wait(), 20)
+            except (ProcessLookupError, asyncio.TimeoutError):
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        if self._lettore:
+            await asyncio.gather(self._lettore, return_exceptions=True)
+        return self.uscita_richiesta == "arresto"
 
     async def _leggi(self, proc):
         try:
@@ -129,7 +226,13 @@ class Gioco:
                     break
                 t = raw.decode("utf-8", errors="replace")
                 self.riga("gioco", t)
-                if self.stato == "avvio" and t.startswith("Listening:"):
+                if t.startswith(PREFISSO_USCITA):
+                    u = t[len(PREFISSO_USCITA):].strip()
+                    if u in ("arresto", "riavvio"):
+                        self.uscita_richiesta = u
+                        if not self.arresto_voluto:
+                            self.stato = "arresto"
+                elif self.stato == "avvio" and t.startswith("Listening:"):
                     self.stato = "acceso"
         finally:
             code = await proc.wait()
@@ -137,59 +240,66 @@ class Gioco:
             self.stato = "spento"
             self.avviato_il = None
             self.ps = None
+            u = self.uscita_richiesta
+            voluto = self.arresto_voluto or u is not None
+            if self.su_fine:
+                try:
+                    self.su_fine(code, voluto)
+                except Exception:
+                    log.exception("su_fine")
             if self.arresto_voluto:
-                self.riga("pannello", "server di gioco spento (mondo salvato)")
+                self.riga("pannello", "server di gioco spento (mondo salvato)" if u == "arresto" else
+                          "server di gioco spento SENZA conferma del salvataggio: controlla la console e i backup")
+            elif u == "riavvio":
+                self.riga("pannello", "riavvio chiesto dall'interno del gioco: riparte tra 3 secondi")
+                self._pianifica_riavvio(3)
+            elif u == "arresto":
+                self.riga("pannello", "server di gioco spento dall'interno del gioco (mondo salvato)")
             else:
                 self.riga("pannello", f"server di gioco terminato inaspettatamente (codice {code})")
                 ora = time.time()
                 self.crash = [t for t in self.crash if ora - t < 600] + [ora]
                 if self.cfg.get("riavvio_automatico", True) and len(self.crash) <= 3:
                     self.riga("pannello", "riavvio automatico tra 15 secondi")
-                    asyncio.get_running_loop().call_later(15, lambda: asyncio.ensure_future(self._riavvio_dopo_crash()))
+                    self._pianifica_riavvio(15)
                 elif len(self.crash) > 3:
                     self.riga("pannello", "troppi crash in 10 minuti: riavvio automatico sospeso, controlla la console")
 
-    async def _riavvio_dopo_crash(self):
-        if self.acceso or self.arresto_voluto:
-            return
-        try:
-            await self.avvia()
-            if self.su_avvio:
-                self.su_avvio()
-        except Exception as e:
-            self.riga("pannello", f"riavvio automatico non riuscito: {e}")
+    def _pianifica_riavvio(self, secondi: float):
+        self.annulla_riavvio()
+        self.riavvio_previsto = time.time() + secondi
+        self._riavvio_task = asyncio.get_running_loop().create_task(self._riavvio_dopo(secondi))
 
-    async def comando(self, testo: str):
+    async def _riavvio_dopo(self, secondi: float):
+        await asyncio.sleep(secondi)
+        async with self.lock:
+            if self._riavvio_task is not asyncio.current_task():
+                return                     # annullato mentre aspettava il lock
+            self._riavvio_task = self.riavvio_previsto = None
+            if self.acceso or self.stato != "spento":
+                return
+            try:
+                await self._avvia()
+            except Exception as e:
+                self.riga("pannello", f"riavvio automatico non riuscito: {e}")
+
+    async def _scrivi(self, testo: str):
         if not self.acceso or self.proc.stdin is None:
             raise RuntimeError("il server di gioco è spento")
+        if "\n" in testo or "\r" in testo:
+            raise ValueError("comando su più righe")
         self.riga("console", "> " + testo)
         self.proc.stdin.write((testo.strip() + "\n").encode("utf-8"))
         await self.proc.stdin.drain()
 
-    async def ferma(self):
-        if not self.acceso:
-            return
-        self.arresto_voluto = True
-        self.stato = "arresto"
-        self.riga("pannello", "arresto: salvataggio del mondo e chiusura")
-        try:
-            await self.comando("shutdown")      # la console del server salva e termina
-        except Exception:
-            pass
-        try:
-            await asyncio.wait_for(self.proc.wait(), self.cfg["stop_timeout_s"])
-        except asyncio.TimeoutError:
-            self.riga("pannello", "il server non si è chiuso in tempo: SIGTERM")
-            try:
-                os.killpg(self.proc.pid, signal.SIGTERM)
-                await asyncio.wait_for(self.proc.wait(), 20)
-            except (ProcessLookupError, asyncio.TimeoutError):
-                try:
-                    os.killpg(self.proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-        if self._lettore:
-            await asyncio.gather(self._lettore, return_exceptions=True)
+    async def comando(self, testo: str):
+        """Comando dalla console del pannello o dalla FIFO: filtrato."""
+        motivo = comando_vietato(testo)
+        if motivo:
+            raise ValueError(motivo)
+        if self.stato != "acceso" and self.stato != "avvio":
+            raise RuntimeError("il server di gioco è spento" if not self.acceso else f"operazione in corso ({self.stato})")
+        await self._scrivi(testo.strip())
 
     def risorse(self) -> dict:
         if not self.ps:
@@ -200,7 +310,7 @@ class Gioco:
         except Exception:
             return {}
 
-    # ---- console tramite named pipe (ultima-console, backup notturno)
+    # ---- console tramite named pipe (ultima-console)
     async def ascolta_fifo(self):
         path = self.cfg["fifo"]
         if not path:
@@ -216,8 +326,14 @@ class Gioco:
             try:
                 righe = await loop.run_in_executor(None, _leggi_fifo, path)
                 for r in righe:
-                    if r.strip() and self.acceso:
-                        await self.comando(r.strip())
+                    r = r.strip()
+                    if not r:
+                        continue
+                    motivo = comando_vietato(r)
+                    if motivo:
+                        self.riga("pannello", f"comando dalla FIFO rifiutato ({motivo}): {r[:80]}")
+                    elif self.acceso:
+                        await self.comando(r)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -274,6 +390,15 @@ class Statistiche:
         self.db.commit()
         self.aperte: dict[int, int] = {}      # serial -> id sessione
         self.avvio_id: int | None = None
+        self._chiudi_rimaste_aperte()
+
+    def _chiudi_rimaste_aperte(self):
+        """Righe rimaste aperte da un pannello interrotto: si chiudono all'ultimo campione noto (non ad «adesso»,
+        altrimenti le ore di server acceso crescerebbero all'infinito)."""
+        for tab, col in (("avvii", "inizio"), ("sessioni", "inizio")):
+            self.db.execute(f"""UPDATE {tab} SET fine = MAX({col}, COALESCE((SELECT MAX(ts) FROM campioni
+                                WHERE campioni.ts >= {tab}.{col}), {col})) WHERE fine IS NULL""")
+        self.db.commit()
 
     def registra(self, utente, ip, azione, dettagli, esito):
         self.db.execute("INSERT INTO registro(ts,utente,ip,azione,dettagli,esito) VALUES(?,?,?,?,?,?)",
@@ -311,6 +436,8 @@ class Statistiche:
         self.db.commit()
 
     def avvio(self):
+        if self.avvio_id:                  # un avvio precedente non chiuso: lo si chiude ora
+            self.fine_avvio(None, False)
         cur = self.db.execute("INSERT INTO avvii(inizio) VALUES(?)", (int(time.time()),))
         self.avvio_id = cur.lastrowid
         self.db.commit()
@@ -320,6 +447,11 @@ class Statistiche:
             self.db.execute("UPDATE avvii SET fine=?, codice=?, voluto=? WHERE id=?", (int(time.time()), codice, int(voluto), self.avvio_id))
             self.db.commit()
             self.avvio_id = None
+        now = int(time.time())             # a gioco spento nessuno è collegato
+        self.db.execute("UPDATE sessioni SET fine=? WHERE fine IS NULL", (now,))
+        self.aperte.clear()
+        self.db.commit()
+
 
     def serie(self, secondi: int, punti: int = 300) -> list[dict]:
         da = int(time.time()) - secondi
@@ -367,28 +499,111 @@ class Statistiche:
 
 
 # ---------------------------------------------------------------------------------------- backup
+NOME_BACKUP = re.compile(r"^salvataggi-(\d{8})-(\d{4}|\d{6})(?:-([a-z0-9-]+))?\.tar\.gz$")
+
+
+def etichetta_backup(nome: str) -> str | None:
+    """Etichetta dal nome del file; i backup notturni hanno il nome senza etichetta (salvataggi-AAAAMMGG-HHMM.tar.gz)."""
+    m = NOME_BACKUP.match(nome)
+    if not m:
+        return None
+    return m.group(3) or "notturno"
+
+
+def _impronta_cartella(path: str) -> tuple:
+    """Elenco (file, dimensione, ora di modifica) e inode della cartella: se cambia durante il tar, l'archivio
+    non è coerente (il gioco ha salvato o spostato Saves nel frattempo)."""
+    voci = []
+    for dp, _, fs in os.walk(path):
+        for f in fs:
+            st = os.stat(os.path.join(dp, f))
+            voci.append((os.path.relpath(os.path.join(dp, f), path), st.st_size, st.st_mtime_ns))
+    return os.stat(path).st_ino, tuple(sorted(voci))
+
+
 class Backup:
+    """Archivi .tar.gz della cartella Saves. Scritti come .parziale e rinominati solo se completi e verificati;
+    la rotazione è separata per etichetta e cancella solo dopo un archivio riuscito. Un lock su file evita che
+    il backup notturno (processo separato) e il pannello lavorino insieme."""
+
     def __init__(self, cfg: Config):
         self.cfg = cfg
         os.makedirs(cfg["backup_dir"], exist_ok=True)
+
+    def da_tenere(self, etichetta: str) -> int:
+        if etichetta == "notturno":
+            return int(self.cfg.get("backup_notturni_da_tenere", 14))
+        return int(self.cfg["backup_da_tenere"])
+
+    def _lock(self):
+        fd = os.open(os.path.join(self.cfg["backup_dir"], ".lock"), os.O_WRONLY | os.O_CREAT, 0o640)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        return fd
 
     def elenco(self) -> list[dict]:
         out = []
         for p in sorted(glob.glob(os.path.join(self.cfg["backup_dir"], "*.tar.gz")), key=os.path.getmtime, reverse=True):
             st = os.stat(p)
-            out.append({"nome": os.path.basename(p), "byte": st.st_size, "data": int(st.st_mtime)})
+            out.append({"nome": os.path.basename(p), "byte": st.st_size, "data": int(st.st_mtime),
+                        "etichetta": etichetta_backup(os.path.basename(p))})
         return out
 
-    def crea(self, etichetta: str = "manuale") -> str:
-        nome = f"salvataggi-{dt.datetime.now():%Y%m%d-%H%M%S}-{etichetta}.tar.gz"
+    def crea(self, etichetta: str = "manuale", tentativi: int = 3) -> str:
+        if not re.fullmatch(r"[a-z0-9-]+", etichetta):
+            raise ValueError("etichetta non valida")
+        fd = self._lock()
+        try:
+            for n in range(1, tentativi + 1):
+                try:
+                    return self._crea(etichetta)
+                except _Incoerente:
+                    if n == tentativi:
+                        raise RuntimeError("i salvataggi sono cambiati durante la copia per 3 volte: backup non creato")
+                    time.sleep(10)
+        finally:
+            os.close(fd)
+
+    def _crea(self, etichetta: str) -> str:
+        saves = os.path.join(self.cfg["server_dir"], "Saves")
+        if not os.path.isfile(os.path.join(saves, "Accounts", "accounts.xml")):
+            raise RuntimeError("cartella Saves incompleta (manca Accounts/accounts.xml): backup non creato")
+        suffisso = "" if etichetta == "notturno" else f"-{etichetta}"
+        nome = f"salvataggi-{dt.datetime.now():%Y%m%d-%H%M%S}{suffisso}.tar.gz"
         dest = os.path.join(self.cfg["backup_dir"], nome)
-        with tarfile.open(dest + ".parziale", "w:gz") as t:
-            t.add(os.path.join(self.cfg["server_dir"], "Saves"), arcname="Saves")
-        os.replace(dest + ".parziale", dest)
-        elenco = self.elenco()
-        for vecchio in elenco[self.cfg["backup_da_tenere"]:]:
-            os.remove(os.path.join(self.cfg["backup_dir"], vecchio["nome"]))
+        parziale = dest + ".parziale"
+        try:
+            prima = _impronta_cartella(saves)
+            fd = os.open(parziale, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+            with os.fdopen(fd, "wb") as f:
+                with tarfile.open(fileobj=f, mode="w:gz", compresslevel=6) as t:   # 9 era 2-3 volte più lento
+                    t.add(saves, arcname="Saves")
+                f.flush()
+                os.fsync(f.fileno())
+            if _impronta_cartella(saves) != prima:
+                raise _Incoerente()
+            with tarfile.open(parziale, "r:gz") as t:          # verifica: l'archivio si legge ed è completo
+                nomi = set(t.getnames())
+            if "Saves/Accounts/accounts.xml" not in nomi:
+                raise RuntimeError("archivio incompleto")
+            os.chmod(parziale, 0o640)
+            os.replace(parziale, dest)
+        except BaseException:
+            try:
+                os.remove(parziale)
+            except OSError:
+                pass
+            raise
+        self.ruota(etichetta)
         return nome
+
+    def ruota(self, etichetta: str):
+        """Tiene gli ultimi N archivi della stessa etichetta (gli altri tipi non vengono toccati)."""
+        stessi = [b for b in self.elenco() if b["etichetta"] == etichetta]
+        for vecchio in stessi[self.da_tenere(etichetta):]:
+            try:
+                os.remove(os.path.join(self.cfg["backup_dir"], vecchio["nome"]))
+            except OSError as e:
+                log.warning("backup: impossibile cancellare %s: %s", vecchio["nome"], e)
 
     def percorso(self, nome: str) -> str:
         nome = os.path.basename(nome)
@@ -398,16 +613,59 @@ class Backup:
         return p
 
     def ripristina(self, nome: str) -> str:
+        """Estrae l'archivio in una cartella temporanea e la verifica; solo allora mette da parte i salvataggi
+        attuali e sposta al loro posto quelli estratti (due rinomine sullo stesso disco)."""
         p = self.percorso(nome)
-        saves = os.path.join(self.cfg["server_dir"], "Saves")
-        parcheggio = os.path.join(self.cfg["server_dir"], f"Saves-prima-del-ripristino-{dt.datetime.now():%Y%m%d-%H%M%S}")
-        with tarfile.open(p, "r:gz") as t:
-            membri = [m for m in t.getmembers() if m.name == "Saves" or m.name.startswith("Saves/")]
-            if not membri:
-                raise ValueError("l'archivio non contiene la cartella Saves")
-            for m in membri:
-                if m.name.startswith("/") or ".." in m.name.split("/") or m.issym() or m.islnk():
-                    raise ValueError("archivio non sicuro")
-            os.rename(saves, parcheggio)
-            t.extractall(self.cfg["server_dir"], members=membri)
+        sd = self.cfg["server_dir"]
+        saves = os.path.join(sd, "Saves")
+        ora = f"{dt.datetime.now():%Y%m%d-%H%M%S}"
+        parcheggio = os.path.join(sd, f"Saves-prima-del-ripristino-{ora}")
+        tmp = os.path.join(sd, f".ripristino-{ora}")
+        fd = self._lock()
+        try:
+            with tarfile.open(p, "r:gz") as t:
+                membri = [m for m in t.getmembers() if m.name == "Saves" or m.name.startswith("Saves/")]
+                if not membri:
+                    raise ValueError("l'archivio non contiene la cartella Saves")
+                for m in membri:
+                    if m.name.startswith("/") or ".." in m.name.split("/") or not (m.isfile() or m.isdir()):
+                        raise ValueError("archivio non sicuro")
+                os.makedirs(tmp)
+                try:
+                    t.extractall(tmp, members=membri)
+                    if not os.path.isfile(os.path.join(tmp, "Saves", "Accounts", "accounts.xml")):
+                        raise ValueError("l'archivio non contiene Accounts/accounts.xml")
+                except BaseException:
+                    shutil.rmtree(tmp, ignore_errors=True)
+                    raise
+            if os.path.exists(saves):
+                os.rename(saves, parcheggio)
+            os.rename(os.path.join(tmp, "Saves"), saves)
+            shutil.rmtree(tmp, ignore_errors=True)
+        finally:
+            os.close(fd)
         return os.path.basename(parcheggio)
+
+
+class _Incoerente(Exception):
+    pass
+
+
+async def backup_coerente(gioco: Gioco, api: ApiGioco, backup: Backup, etichetta: str) -> str:
+    """Backup con il gioco acceso: sospende i salvataggi automatici (che spostano l'intera cartella Saves),
+    salva il mondo, archivia, riattiva i salvataggi. La sospensione scade comunque da sola nel gioco."""
+    loop = asyncio.get_running_loop()
+    sospesi = False
+    if gioco.acceso:
+        r = await api.chiama("salvataggi-automatici", post={"attivi": 0, "minuti": 15})
+        sospesi = bool(r.get("ok"))
+        if sospesi:
+            r = await api.chiama("azione", post={"tipo": "salva"})
+            if not r.get("ok"):
+                await api.chiama("salvataggi-automatici", post={"attivi": 1})
+                raise RuntimeError("salvataggio non riuscito: " + str(r.get("errore")))
+    try:
+        return await loop.run_in_executor(None, backup.crea, etichetta)
+    finally:
+        if sospesi:
+            await api.chiama("salvataggi-automatici", post={"attivi": 1})

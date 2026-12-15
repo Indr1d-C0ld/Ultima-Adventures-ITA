@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 import os
 import platform
 import secrets
@@ -14,7 +15,7 @@ import time
 from aiohttp import web
 
 from . import auth
-from .core import ApiGioco, Backup, Config, Gioco, Statistiche, psutil
+from .core import ApiGioco, Backup, Config, Gioco, Statistiche, backup_coerente, comando_vietato, psutil
 
 log = logging.getLogger("pannello")
 COOKIE = "ua_pannello"
@@ -53,11 +54,24 @@ def _salva_sessioni(app):
 
 
 def _utente(request):
+    """Sessione valida solo se l'account esiste ancora, non è bloccato, è ancora amministratore e la password
+    non è cambiata dall'accesso: chi perde i permessi esce subito, non dopo 12 ore."""
     tok = request.cookies.get(COOKIE, "")
-    s = request.app["sessioni"].get(_h(tok)) if tok else None
-    if s and s["scade"] > time.time():
-        return s
-    return None
+    chiave = _h(tok) if tok else None
+    s = request.app["sessioni"].get(chiave) if chiave else None
+    if not s or s["scade"] <= time.time():
+        return None
+    try:
+        a = request.app["registro"].trova(s["nome"])
+    except Exception:
+        log.exception("lettura degli account")
+        return None
+    if a is None or a.bloccato or not a.amministratore or a.impronta() != s.get("impronta"):
+        request.app["sessioni"].pop(chiave, None)
+        _salva_sessioni(request.app)
+        return None
+    s["livello"] = a.livello
+    return s
 
 
 @web.middleware
@@ -144,7 +158,8 @@ async def login(request):
         return J({"ok": False, "errore": "nome o password non validi, oppure l'account non è amministratore"}, status=403)
     app["limitatore"].successo(ip)
     tok = secrets.token_urlsafe(32)
-    app["sessioni"][_h(tok)] = {"nome": acct.nome, "livello": acct.livello, "scade": time.time() + DURATA_SESSIONE}
+    app["sessioni"][_h(tok)] = {"nome": acct.nome, "livello": acct.livello, "scade": time.time() + DURATA_SESSIONE,
+                                "impronta": acct.impronta()}
     _salva_sessioni(app)
     app["stat"].registra(acct.nome, ip, "accesso", {}, "ok")
     resp = J({"ok": True, "nome": acct.nome, "livello": acct.livello})
@@ -174,8 +189,11 @@ async def io(request):
 async def stato(request):
     app = request.app
     g = app["gioco"]
+    conto = app.get("conto")
     out = {"ok": True, "stato": g.stato, "avviato_il": g.avviato_il, "ultimo_codice": g.ultimo_codice,
-           "risorse": g.risorse(), "gioco": None, "ultima_riga": g.n_riga, "arresto_voluto": g.arresto_voluto}
+           "risorse": g.risorse(), "gioco": None, "ultima_riga": g.n_riga, "arresto_voluto": g.arresto_voluto,
+           "riavvio_previsto": g.riavvio_previsto,
+           "conto_alla_rovescia": ({"azione": conto["azione"], "alle": conto["alle"]} if conto and not conto["task"].done() else None)}
     if g.stato in ("acceso", "avvio"):
         st = await app["api"].chiama("stato")
         if st.get("ok"):
@@ -186,76 +204,133 @@ async def stato(request):
     return J(out)
 
 
+def _minuti_avviso(d) -> int:
+    try:
+        v = int(d.get("avviso_min", 0) or 0)
+    except (TypeError, ValueError):
+        raise ValueError("minuti di avviso non validi")
+    if not 0 <= v <= 60:
+        raise ValueError("i minuti di avviso vanno da 0 a 60")
+    return v
+
+
+def _annulla_conto(app) -> bool:
+    c = app.get("conto")
+    app["conto"] = None
+    if c and not c["task"].done():
+        c["task"].cancel()
+        return True
+    return False
+
+
 @routes.post("/api/admin/avvia")
 async def avvia(request):
     g = request.app["gioco"]
     try:
         await g.avvia()
-        request.app["stat"].avvio()
         _registra(request, "avvio server", {}, "ok")
         return J({"ok": True, "messaggio": "server in avvio: il primo avvio compila gli script (1-2 minuti)"})
     except Exception as e:
         return J({"ok": False, "errore": str(e)}, status=409)
 
 
+async def _ferma_o_riavvia(request, riavvia: bool):
+    app = request.app
+    g = app["gioco"]
+    try:
+        avviso = _minuti_avviso(await _json(request))
+    except ValueError as e:
+        return J({"ok": False, "errore": str(e)}, status=400)
+    if not g.acceso:
+        if not riavvia:
+            if g.riavvio_previsto:
+                g.annulla_riavvio()
+                _registra(request, "arresto server", {}, "ok (riavvio automatico annullato)")
+                return J({"ok": True, "messaggio": "riavvio automatico annullato: il server resta spento"})
+            return J({"ok": False, "errore": "il server è già spento"}, status=409)
+
+        try:
+            await g.avvia()
+        except Exception as e:
+            return J({"ok": False, "errore": str(e)}, status=409)
+        _registra(request, "riavvio server", {"avviso_min": 0}, "ok (era spento)")
+        return J({"ok": True, "messaggio": "server in avvio"})
+    sostituito = _annulla_conto(app)
+    azione = "riavvio" if riavvia else "arresto"
+    _registra(request, azione + " server", {"avviso_min": avviso}, "ok")
+    task = asyncio.create_task(_ferma_con_avviso(app, avviso, riavvia, g.avviato_il))
+    app["conto"] = {"task": task, "azione": azione, "alle": time.time() + avviso * 60}
+    msg = (f"{azione} in corso" if not avviso else
+           f"{azione} tra {avviso} minuti (i giocatori sono stati avvisati)") + (": sostituisce il conto alla rovescia precedente" if sostituito else "")
+    return J({"ok": True, "messaggio": msg})
+
+
 @routes.post("/api/admin/ferma")
 async def ferma(request):
-    g = request.app["gioco"]
-    if not g.acceso:
-        return J({"ok": False, "errore": "il server è già spento"}, status=409)
-    d = await _json(request)
-    avviso = int(d.get("avviso_min", 0) or 0)
-    _registra(request, "arresto server", {"avviso_min": avviso}, "ok")
-    asyncio.create_task(_ferma_con_avviso(request.app, avviso, riavvia=False))
-    return J({"ok": True, "messaggio": "arresto in corso" if not avviso else f"arresto tra {avviso} minuti (i giocatori sono stati avvisati)"})
+    return await _ferma_o_riavvia(request, False)
 
 
 @routes.post("/api/admin/riavvia")
 async def riavvia(request):
+    return await _ferma_o_riavvia(request, True)
+
+
+@routes.post("/api/admin/annulla-arresto")
+async def annulla_arresto(request):
+    if not _annulla_conto(request.app):
+        return J({"ok": False, "errore": "nessun conto alla rovescia in corso"}, status=409)
     g = request.app["gioco"]
-    d = await _json(request)
-    avviso = int(d.get("avviso_min", 0) or 0)
-    _registra(request, "riavvio server", {"avviso_min": avviso}, "ok")
-    if not g.acceso:
-        await g.avvia()
-        request.app["stat"].avvio()
-        return J({"ok": True, "messaggio": "server in avvio"})
-    asyncio.create_task(_ferma_con_avviso(request.app, avviso, riavvia=True))
-    return J({"ok": True, "messaggio": "riavvio in corso"})
+    if g.acceso:
+        await request.app["api"].chiama("azione", post={"tipo": "annuncio", "testo": "Lo spegnimento del server è stato annullato.", "colore": 0x3F})
+    _registra(request, "annulla arresto", {}, "ok")
+    return J({"ok": True, "messaggio": "conto alla rovescia annullato"})
 
 
-async def _ferma_con_avviso(app, minuti: int, riavvia: bool):
+async def _ferma_con_avviso(app, minuti: int, riavvia: bool, avvio_atteso):
+    """Conto alla rovescia: si ferma se il server viene spento o riavviato nel frattempo (avvio diverso)."""
     g, api = app["gioco"], app["api"]
     parola = "riavvio" if riavvia else "spegnimento"
-    for resto in range(minuti, 0, -1):
-        if not g.acceso:
+    stesso = lambda: g.acceso and g.avviato_il == avvio_atteso
+    try:
+        for resto in range(minuti, 0, -1):
+            if not stesso():
+                return
+            await api.chiama("azione", post={"tipo": "annuncio", "testo": f"{parola.capitalize()} del server tra {resto} minut{'o' if resto == 1 else 'i'}. Mettetevi al sicuro!", "colore": 0x22})
+            await asyncio.sleep(60)
+        if not stesso():
             return
-        await api.chiama("azione", post={"tipo": "annuncio", "testo": f"{parola.capitalize()} del server tra {resto} minut{'o' if resto == 1 else 'i'}. Mettetevi al sicuro!", "colore": 0x22})
-        await asyncio.sleep(60)
-    if g.acceso:
         await api.chiama("azione", post={"tipo": "annuncio", "testo": f"{parola.capitalize()} del server in corso: il mondo viene salvato.", "colore": 0x22})
         await asyncio.sleep(2)
-    await g.ferma()
-    if riavvia:
-        await asyncio.sleep(2)
-        await g.avvia()
-        app["stat"].avvio()
+        if not stesso():
+            return
+        if app.get("conto") and app["conto"]["task"] is asyncio.current_task():
+            app["conto"] = None          # da qui in poi non si annulla più: l'arresto non va interrotto a metà
+        if riavvia:
+            await g.riavvia()
+        else:
+            await g.ferma()
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:
+        g.riga("pannello", f"{parola} non riuscito: {e}")
 
 
 @routes.post("/api/admin/console")
 async def console_cmd(request):
     d = await _json(request)
-    cmd = str(d.get("comando", "")).strip()
-    if not cmd:
+    cmd = str(d.get("comando", ""))
+    if not cmd.strip():
         return J({"ok": False, "errore": "comando vuoto"}, status=400)
-    if cmd.lower().startswith(("shutdown", "restart")):
-        return J({"ok": False, "errore": "per spegnere o riavviare usa i pulsanti del pannello"}, status=400)
+    motivo = comando_vietato(cmd)
+    if motivo:
+        return J({"ok": False, "errore": motivo}, status=400)
     try:
-        await request.app["gioco"].comando(cmd)
-        _registra(request, "console", {"comando": cmd}, "ok")
+        await request.app["gioco"].comando(cmd.strip())
+        _registra(request, "console", {"comando": cmd.strip()}, "ok")
         return J({"ok": True})
     except Exception as e:
         return J({"ok": False, "errore": str(e)}, status=409)
+
 
 
 @routes.get("/api/admin/console")
@@ -278,10 +353,48 @@ async def gioco_get(request):
     return J(await request.app["api"].chiama(p, params=dict(request.query)))
 
 
+AZIONI_SU_ACCOUNT = {"livello", "password", "elimina-account", "blocca", "sblocca"}
+TIPI_INTERNI = {"salva"}       # "salva" passa dai pulsanti dei backup
+
+
+def _controlla_grado(request, d: dict) -> str | None:
+    """Un amministratore non può agire su account di grado pari o superiore al suo (tranne la propria password),
+    né assegnare un grado superiore al proprio. Lo stesso controllo lo fa anche il gioco."""
+    tipo = str(d.get("tipo", ""))
+    if tipo not in AZIONI_SU_ACCOUNT:
+        return None
+    reg = request.app["registro"]
+    io_ = reg.trova(request["utente"]["nome"])
+    altro = reg.trova(str(d.get("account", "")))
+    if io_ is None:
+        return "permessi insufficienti"
+    if altro is None:
+        return None                     # risponde il gioco ("account non trovato")
+    mio, suo = io_.grado, altro.grado
+    stesso = altro.nome.lower() == io_.nome.lower()
+    if tipo == "password" and stesso:
+        return None
+    if stesso:
+        return "non puoi farlo sul tuo account"
+    if suo >= mio and io_.livello != "Owner":
+        return f"l'account {altro.nome} ha un grado pari o superiore al tuo"
+    if tipo == "livello":
+        nuovo = str(d.get("livello", ""))
+        if nuovo not in auth.LIVELLI:
+            return "livello non valido"
+        if auth.LIVELLI.index(nuovo) > mio:
+            return "non puoi assegnare un grado superiore al tuo"
+    return None
+
+
 @routes.post("/api/admin/azione")
 async def azione(request):
     d = await _json(request)
     tipo = str(d.get("tipo", ""))
+    errore = _controlla_grado(request, d)
+    if errore:
+        _registra(request, tipo, {k: v for k, v in d.items() if k not in ("nuova", "tipo")}, "rifiutato: " + errore)
+        return J({"ok": False, "errore": errore}, status=403)
     dati = {k: v for k, v in d.items() if v is not None}
     dati["autore"] = request["utente"]["nome"]
     r = await request.app["api"].chiama("azione", post=dati)
@@ -360,12 +473,27 @@ async def impostazioni_get(request):
     return J({"ok": True, "catalogo": app["catalogo"], "valori": _leggi_cfg(app)})
 
 
+def _controlla_limiti(c: dict, v: float) -> str | None:
+    if math.isnan(v) or math.isinf(v):
+        return f"valore non valido per {c['nome']}"
+    if "valori" in c and v not in c["valori"]:
+        return f"{c['nome']}: valori ammessi " + ", ".join(str(x) for x in c["valori"])
+    if "min" in c and v < c["min"]:
+        return f"{c['nome']}: il minimo è {c['min']}"
+    if "max" in c and v > c["max"]:
+        return f"{c['nome']}: il massimo è {c['max']}"
+    return None
+
+
 @routes.post("/api/admin/impostazioni")
 async def impostazioni_post(request):
     app = request.app
     d = await _json(request)
     nuovi = d.get("valori") or {}
+    if not isinstance(nuovi, dict):
+        return J({"ok": False, "errore": "richiesta non valida"}, status=400)
     tipi = {c["nome"]: c["tipo"] for c in app["catalogo"]}
+    meta = {c["nome"]: c for c in app["catalogo"]}
     attuali = _leggi_cfg(app)
     cambiati = {}
     for k, v in nuovi.items():
@@ -379,18 +507,27 @@ async def impostazioni_post(request):
         t = tipi[k]
         try:
             if t == "int":
-                v = str(int(v))
+                n = float(str(v).replace(",", "."))
+                if not n.is_integer():
+                    raise ValueError
+                errore = _controlla_limiti(meta[k], n)
+                v = str(int(n))
             elif t == "double":
-                v = repr(float(str(v).replace(",", ".")))
+                n = float(str(v).replace(",", "."))
+                errore = _controlla_limiti(meta[k], n)
+                v = repr(n)
             elif t == "bool":
                 v = "true" if str(v).lower() in ("true", "1", "si", "sì", "on") else "false"
             else:
-                v = str(v).replace("\n", " ").strip()
-        except ValueError:
+                v = "".join(ch for ch in str(v) if ch.isprintable()).strip()
+        except (ValueError, OverflowError):
             return J({"ok": False, "errore": f"valore non valido per {k}"}, status=400)
+        if t in ("int", "double") and errore:
+            return J({"ok": False, "errore": errore}, status=400)
         if attuali.get(k) != v:
             cambiati[k] = v
             attuali[k] = v
+    riavvio = sorted(k for k in cambiati if meta[k].get("riavvio"))
     with open(_cfg_path(app) + ".tmp", "w", encoding="utf-8") as f:
         f.write("# Impostazioni scritte dal pannello di amministrazione (chiave=valore). Le chiavi assenti usano il valore del codice.\n")
         for k in sorted(attuali):
@@ -399,7 +536,7 @@ async def impostazioni_post(request):
     if app["gioco"].acceso:
         await app["api"].chiama("ricarica-impostazioni")
     _registra(request, "impostazioni", cambiati, "ok")
-    return J({"ok": True, "cambiati": cambiati})
+    return J({"ok": True, "cambiati": cambiati, "riavvio": riavvio})
 
 
 # ------------------------------------------------------------------------------------------- testi
@@ -457,13 +594,11 @@ async def backup_elenco(request):
 @routes.post("/api/admin/backup")
 async def backup_crea(request):
     app = request.app
-    if app["gioco"].acceso:
-        r = await app["api"].chiama("azione", post={"tipo": "salva"})
-        if not r.get("ok"):
-            return J({"ok": False, "errore": "salvataggio non riuscito: " + str(r.get("errore"))}, status=409)
-        await asyncio.sleep(3)
-    loop = asyncio.get_running_loop()
-    nome = await loop.run_in_executor(None, app["backup"].crea, "pannello")
+    try:
+        nome = await backup_coerente(app["gioco"], app["api"], app["backup"], "pannello")
+    except Exception as e:
+        _registra(request, "backup", {}, "errore: " + str(e))
+        return J({"ok": False, "errore": str(e)}, status=409)
     _registra(request, "backup", {"nome": nome}, "ok")
     return J({"ok": True, "nome": nome})
 
@@ -471,14 +606,17 @@ async def backup_crea(request):
 @routes.post("/api/admin/backup/ripristina")
 async def backup_ripristina(request):
     app = request.app
-    if app["gioco"].acceso:
-        return J({"ok": False, "errore": "spegni il server prima di ripristinare un backup"}, status=409)
+    g = app["gioco"]
     d = await _json(request)
-    try:
-        loop = asyncio.get_running_loop()
-        parcheggio = await loop.run_in_executor(None, app["backup"].ripristina, str(d.get("nome", "")))
-    except Exception as e:
-        return J({"ok": False, "errore": str(e)}, status=400)
+    async with g.lock:             # nessun avvio (nemmeno automatico) durante il ripristino
+        if g.acceso or g.stato != "spento":
+            return J({"ok": False, "errore": "spegni il server prima di ripristinare un backup"}, status=409)
+        g.annulla_riavvio()
+        try:
+            loop = asyncio.get_running_loop()
+            parcheggio = await loop.run_in_executor(None, app["backup"].ripristina, str(d.get("nome", "")))
+        except Exception as e:
+            return J({"ok": False, "errore": str(e)}, status=400)
     _registra(request, "ripristino backup", {"nome": d.get("nome"), "salvataggi_precedenti": parcheggio}, "ok")
     return J({"ok": True, "messaggio": f"backup ripristinato; i salvataggi precedenti sono in {parcheggio}"})
 
@@ -583,7 +721,6 @@ async def segnaposti_modifica(request):
 # ------------------------------------------------------------------------------------------- ciclo di fondo
 async def campionatore(app):
     g, api, st = app["gioco"], app["api"], app["stat"]
-    era_acceso = False
     while True:
         try:
             if g.acceso and g.stato == "acceso":
@@ -592,14 +729,10 @@ async def campionatore(app):
                     app["ultimo_stato"] = s
                     st.campione(s, g.risorse())
                     gg = await api.chiama("giocatori")
-                    if gg.get("ok"):
+                    if gg.get("ok") and g.acceso:
                         st.aggiorna_sessioni(gg["giocatori"])
-                era_acceso = True
-            elif era_acceso and not g.acceso:
-                st.chiudi_tutto()
-                st.fine_avvio(g.ultimo_codice, g.arresto_voluto)
+            elif not g.acceso:
                 app["ultimo_stato"] = None
-                era_acceso = False
         except Exception:
             log.exception("campionatore")
         await asyncio.sleep(app["cfg"]["campionamento_s"] if g.acceso else 5)
@@ -625,17 +758,20 @@ async def all_avvio(app):
     if app["cfg"].get("avvio_automatico", True) or riprendi:
         log.info("avvio del server di gioco insieme al pannello" if not riprendi else
                  "riprendo il server di gioco acceso prima del riavvio del pannello")
-        await app["gioco"].avvia()
-        app["stat"].avvio()
+        try:
+            await app["gioco"].avvia()
+        except Exception as e:
+            log.error("avvio del server di gioco non riuscito: %s", e)
 
 
 async def alla_chiusura(app):
     g = app["gioco"]
+    _annulla_conto(app)
+    g.annulla_riavvio()
     if g.acceso:
         with open(os.path.join(app["cfg"].data_dir, "riprendi"), "w") as f:
             f.write(str(time.time()))
         await g.ferma()
-        app["stat"].fine_avvio(g.ultimo_codice, True)
     app["stat"].chiudi_tutto()
     for k in ("fifo_task", "camp_task"):
         if app.get(k):
@@ -656,7 +792,11 @@ def crea_app(config_path: str) -> web.Application:
     app["gioco"] = Gioco(cfg)
     app["api"] = ApiGioco(cfg, app["gioco"])
     app["stat"] = Statistiche(cfg)
+    app["gioco"].api = app["api"]
     app["gioco"].su_avvio = app["stat"].avvio
+    app["gioco"].su_fine = app["stat"].fine_avvio
+    app["conto"] = None
+
     app["backup"] = Backup(cfg)
     app["registro"] = auth.Registro(cfg["server_dir"])
     app["limitatore"] = auth.Limitatore()

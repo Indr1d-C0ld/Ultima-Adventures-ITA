@@ -15,9 +15,18 @@ namespace Server.RemoteAdmin
 
 		private const string DateFormat = "MMMM dd hh:mm:ss.f tt";
 
+		// RemoteAdmin di RunUO (pacchetto 0xF1 sulla porta di gioco) DISATTIVATO: era raggiungibile da Internet,
+		// permetteva tentativi di accesso illimitati con gli account dello staff e scriveva in console le password
+		// sbagliate. Si amministra dal pannello web (/ultima-admin/). Per riattivarlo: Enabled = true.
+		public static bool Enabled = false;
+
 		public static void Configure()
 		{
+			if ( !Enabled )
+				return;
+
 			PacketHandlers.Register( 0xF1, 0, false, new OnPacketReceive( OnReceive ) );
+
 
 #if !MONO
 			Core.MultiConsoleOut.Add( new EventTextWriter( new EventTextWriter.OnConsoleChar( OnConsoleChar ), new EventTextWriter.OnConsoleLine( OnConsoleLine ), new EventTextWriter.OnConsoleStr( OnConsoleString ) ) );

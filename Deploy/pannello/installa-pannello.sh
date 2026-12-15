@@ -6,6 +6,7 @@
 # Uso:  sudo ./installa-pannello.sh  [pannello.tar.gz]  [indirizzo-pubblico]
 # Il pacchetto si crea con crea-pacchetto.sh. Il pannello sarà su https://<indirizzo>/ultima-admin/ (Apache).
 set -euo pipefail
+umask 027
 QUI="$(dirname "$(readlink -f "$0")")"
 ARCHIVIO="${1:-$QUI/pannello.tar.gz}"
 INDIRIZZO="${2:-}"
@@ -42,18 +43,15 @@ echo "== Copia di sicurezza dei salvataggi e degli script che cambiano"
 mkdir -p /var/backups/ultima-adventures
 tar -czf "/var/backups/ultima-adventures/salvataggi-$ORA-prima-del-pannello.tar.gz" -C "$SRV" Saves
 mkdir -p "$DEST/script-prima-del-pannello-$ORA"
-for f in "Scripts/MyServerSettings.cs" "Scripts/Server Functions/Accounting/AccountHandler.cs"; do
-  [ -f "$SRV/$f" ] && cp -a "$SRV/$f" "$DEST/script-prima-del-pannello-$ORA/"
-done
+tar -czf "$DEST/script-prima-del-pannello-$ORA/Scripts.tar.gz" -C "$SRV" Scripts
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 tar -xzf "$ARCHIVIO" -C "$TMP"
 
-echo "== Script del server (API interna, impostazioni regolabili, prigione)"
-mkdir -p "$SRV/Scripts/Server Functions/Pannello"
-( cd "$TMP/script" && find . -name '*.cs' -print0 ) | while IFS= read -r -d '' f; do
-  install -D -o $UTENTE -g $UTENTE -m 644 "$TMP/script/$f" "$SRV/$f"
-done
+echo "== Script del server (tutti, dal repository; i precedenti sono in $DEST/script-prima-del-pannello-$ORA)"
+tar -cf - -C "$TMP/script" Scripts | tar -xf - -C "$SRV" --no-same-owner --no-same-permissions
+chown -R $UTENTE:$UTENTE "$SRV/Scripts"
+find "$SRV/Scripts" -type f -name '*.cs' -exec chmod 644 {} +
 if [ -n "$INDIRIZZO" ]; then
   echo "$INDIRIZZO" > "$SRV/Data/indirizzo-pubblico.txt"; chown $UTENTE:$UTENTE "$SRV/Data/indirizzo-pubblico.txt"
 fi
@@ -70,9 +68,20 @@ fi
 chown -R $UTENTE:$UTENTE "$P"
 chmod 750 "$P"
 
+echo "== Backup notturno (coerente, gestito dal pannello) e permessi dei file sensibili"
+install -o $UTENTE -g $UTENTE -m 755 "$QUI/backup-salvataggi.sh" "$DEST/backup-salvataggi.sh"
+install -m 644 "$QUI/ultima-backup.service" /etc/systemd/system/ultima-backup.service
+# impronte delle password e salvataggi: niente lettura per gli altri utenti (siti web compresi)
+chown $UTENTE:$UTENTE /var/backups/ultima-adventures
+chmod 750 /var/backups/ultima-adventures
+find /var/backups/ultima-adventures -maxdepth 1 -type f -exec chown $UTENTE:$UTENTE {} + -exec chmod 640 {} +
+for d in "$SRV/Saves" "$SRV/Backups"; do [ -d "$d" ] && chmod -R o-rwx "$d"; done
+chmod 600 "$SRV/Data/pannello-token.txt" 2>/dev/null || true
+
 echo "== Servizio, console e Apache"
 install -m 755 "$QUI/console-server.sh" /usr/local/bin/ultima-console
 install -m 644 "$QUI/ultima-pannello.service" /etc/systemd/system/ultima-pannello.service
+
 install -m 644 "$QUI/ultima-pannello.conf" /etc/apache2/conf-available/ultima-pannello.conf
 a2enmod -q proxy proxy_http headers >/dev/null
 a2enconf -q ultima-pannello >/dev/null

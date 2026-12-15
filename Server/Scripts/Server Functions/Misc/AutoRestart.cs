@@ -195,7 +195,8 @@ namespace Server.Misc
                         {
                                 World.Broadcast( 0x35, true, BuildMessage( String.Format( "Server {0} now!", GetActionVerb() ) ) );
                                 AutoSave.SaveDuringRestart();
-                                Core.Kill( m_ShouldRestart );
+                                PannelloSupervisione.Esci( m_ShouldRestart );
+
                         }
                 }
 

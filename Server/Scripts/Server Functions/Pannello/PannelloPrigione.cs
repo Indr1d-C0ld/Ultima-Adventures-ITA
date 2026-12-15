@@ -14,7 +14,9 @@ namespace Server.Misc
 	/// Prigione dello staff, gestita dal pannello di amministrazione. Un personaggio messo in prigione viene
 	/// portato nella cella (di base "Peter's Prison" su Serpent Island), non può lanciare incantesimi, combattere
 	/// né usare il menu "sono bloccato"; allo scadere della pena torna dov'era. I detenuti sono salvati in
-	/// Saves/Pannello/prigione.txt, quindi la pena continua dopo un riavvio.
+	/// Saves/Pannello/prigione.txt a ogni salvataggio del mondo (EventSink.WorldSave: il salvataggio automatico
+	/// sposta l'intera cartella Saves fra le copie, quindi il file va riscritto ogni volta) e a ogni cambiamento,
+	/// con una copia .bak; la pena continua dopo un riavvio.
 	/// </summary>
 	public static class PannelloPrigione
 	{
@@ -39,6 +41,7 @@ namespace Server.Misc
 		public static void Initialize()
 		{
 			Carica();
+			EventSink.WorldSave += new WorldSaveEventHandler( delegate( WorldSaveEventArgs e ) { Salva(); } );
 			// la regione copre l'edificio della prigione (di base Peter's Prison: 1946,1310 27x25)
 			int x = PannelloConfig.Int( "PrigioneAreaX", 1946 ), y = PannelloConfig.Int( "PrigioneAreaY", 1310 );
 			int w = PannelloConfig.Int( "PrigioneAreaLarghezza", 27 ), h = PannelloConfig.Int( "PrigioneAreaAltezza", 25 );
@@ -179,11 +182,16 @@ namespace Server.Misc
 			{
 				Directory.CreateDirectory( Path.GetDirectoryName( File_ ) );
 				StringBuilder sb = new StringBuilder();
+				sb.Append( "# prigione v1: serial inizio fine mappa x y z motivo autore\n" );
 				foreach ( Detenuto d in m_Detenuti.Values )
 					sb.AppendFormat( CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\t{7}\t{8}\t{9}\n", d.Serial.Value, d.Inizio.Ticks, d.Fine.Ticks,
 						d.MappaOrigine != null ? d.MappaOrigine.MapID : -1, d.Origine.X, d.Origine.Y, d.Origine.Z, Pulisci( d.Motivo ), Pulisci( d.Autore ), "" );
 				File.WriteAllText( File_ + ".tmp", sb.ToString(), Encoding.UTF8 );
-				if ( File.Exists( File_ ) ) File.Delete( File_ );
+				if ( File.Exists( File_ ) )
+				{
+					if ( File.Exists( File_ + ".bak" ) ) File.Delete( File_ + ".bak" );
+					File.Move( File_, File_ + ".bak" );
+				}
 				File.Move( File_ + ".tmp", File_ );
 			}
 			catch ( Exception e ) { Console.WriteLine( "Prigione: salvataggio non riuscito: {0}", e.Message ); }
@@ -193,27 +201,47 @@ namespace Server.Misc
 
 		private static void Carica()
 		{
-			if ( !File.Exists( File_ ) ) return;
-			try
+			// il file principale; se manca o è illeggibile, la copia precedente (.bak)
+			string file = File_;
+			if ( !File.Exists( file ) || !Leggi( file ) )
 			{
-				foreach ( string riga in File.ReadAllLines( File_, Encoding.UTF8 ) )
+				if ( File.Exists( File_ + ".bak" ) && Leggi( File_ + ".bak" ) )
+					Console.WriteLine( "Prigione: usata la copia di riserva {0}", File_ + ".bak" );
+			}
+			if ( m_Detenuti.Count > 0 ) Console.WriteLine( "Prigione: {0} detenuti", m_Detenuti.Count );
+		}
+
+		/// <summary>Legge il registro riga per riga: una riga rovinata non fa perdere le altre.</summary>
+		private static bool Leggi( string file )
+		{
+			string[] righe;
+			try { righe = File.ReadAllLines( file, Encoding.UTF8 ); }
+			catch ( Exception e ) { Console.WriteLine( "Prigione: lettura di {0} non riuscita: {1}", file, e.Message ); return false; }
+
+			int errori = 0;
+			foreach ( string riga in righe )
+			{
+				if ( riga.Length == 0 || riga[0] == '#' ) continue;
+				try
 				{
 					string[] c = riga.Split( '\t' );
-					if ( c.Length < 9 ) continue;
+					if ( c.Length < 9 ) { errori++; continue; }
 					Detenuto d = new Detenuto();
 					d.Serial = (Serial)int.Parse( c[0], CultureInfo.InvariantCulture );
 					d.Inizio = new DateTime( long.Parse( c[1], CultureInfo.InvariantCulture ) );
 					d.Fine = new DateTime( long.Parse( c[2], CultureInfo.InvariantCulture ) );
 					int mid = int.Parse( c[3], CultureInfo.InvariantCulture );
 					d.MappaOrigine = mid >= 0 && mid < Map.Maps.Length ? Map.Maps[mid] : null;
-					d.Origine = new Point3D( int.Parse( c[4] ), int.Parse( c[5] ), int.Parse( c[6] ) );
+					d.Origine = new Point3D( int.Parse( c[4], CultureInfo.InvariantCulture ), int.Parse( c[5], CultureInfo.InvariantCulture ), int.Parse( c[6], CultureInfo.InvariantCulture ) );
 					d.Motivo = c[7]; d.Autore = c[8];
 					m_Detenuti[d.Serial] = d;
 				}
-				if ( m_Detenuti.Count > 0 ) Console.WriteLine( "Prigione: {0} detenuti", m_Detenuti.Count );
+				catch { errori++; }
 			}
-			catch ( Exception e ) { Console.WriteLine( "Prigione: lettura non riuscita: {0}", e.Message ); }
+			if ( errori > 0 ) Console.WriteLine( "Prigione: {0} righe illeggibili in {1}", errori, file );
+			return true;
 		}
+
 	}
 
 	/// <summary>Regione della prigione: niente magia, niente combattimento, niente fuga dal menu di aiuto.</summary>

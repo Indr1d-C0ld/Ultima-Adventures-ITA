@@ -9,6 +9,9 @@ User=ultima
 Group=ultima
 WorkingDirectory=/opt/ultima-adventures/pannello
 Environment=PYTHONUNBUFFERED=1
+# file nuovi (salvataggi, accounts.xml, backup) non leggibili dagli altri utenti della macchina
+UMask=0027
+
 ExecStart=/usr/bin/python3 -m pannello --config /opt/ultima-adventures/pannello/config.json
 # all'arresto il pannello salva e spegne il gioco (se acceso) e lo riaccende al riavvio del pannello
 KillMode=mixed

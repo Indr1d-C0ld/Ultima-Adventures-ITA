@@ -34,8 +34,16 @@ class Account:
         self.personaggi = len(chars) if chars is not None else 0
 
     @property
+    def grado(self) -> int:
+        return LIVELLI.index(self.livello) if self.livello in LIVELLI else -1
+
+    @property
     def amministratore(self) -> bool:
-        return LIVELLI.index(self.livello) >= LIVELLI.index("Administrator") if self.livello in LIVELLI else False
+        return self.grado >= LIVELLI.index("Administrator")
+
+    def impronta(self) -> str:
+        """Riassunto della password salvata: se cambia, le sessioni aperte con quella vecchia decadono."""
+        return hashlib.sha256(f"{self.plain}|{self.md5}|{self.sha1}".encode()).hexdigest()[:16]
 
     def verifica(self, password: str) -> bool:
         if self.plain is not None:
@@ -62,11 +70,19 @@ class Registro:
             self._account = {}
             return
         if m != self._mtime:
-            root = ET.parse(self.path).getroot()
+            try:
+                root = ET.parse(self.path).getroot()
+            except ET.ParseError:
+                return          # file in scrittura proprio ora: si tengono i dati letti prima
             self._account = {a.nome.lower(): a for a in (Account(e) for e in root.findall("account"))}
             self._mtime = m
 
+    def trova(self, nome: str) -> Account | None:
+        self._carica()
+        return self._account.get((nome or "").strip().lower())
+
     def tutti(self) -> list[Account]:
+
         self._carica()
         return list(self._account.values())
 

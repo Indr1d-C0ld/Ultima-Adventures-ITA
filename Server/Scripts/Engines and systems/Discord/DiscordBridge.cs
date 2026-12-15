@@ -711,7 +711,8 @@ namespace Server.Misc
                 SetPendingShutdownSource("discord command");
                 sendReply("Restart requested from Discord by " + FormatActorName(authorName, authorId) + ".");
                 sendReply(GetStatusMessage("🔄"));
-                Timer.DelayCall(TimeSpan.FromSeconds(2.0), delegate { Core.Kill(true); });
+                Timer.DelayCall(TimeSpan.FromSeconds(2.0), delegate { PannelloSupervisione.Esci(true); });
+
             }
             else
             {

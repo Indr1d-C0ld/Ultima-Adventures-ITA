@@ -141,7 +141,9 @@ namespace Server.Misc
                         World.Save( true, permitBackgroundWrite );
                 }
 
-                private const double BackupRetentionDays = 3.0;
+                // 12 ore di copie automatiche (36 copie a 20 minuti). Prima erano 3 giorni: 216 copie, 28 GB.
+                // I backup compressi di lungo periodo li fa il pannello (notturni, 14 giorni).
+                private const double BackupRetentionDays = 0.5;
 
                 private static readonly string[] UnitsWords = new string[]
                         {
@@ -252,7 +254,27 @@ namespace Server.Misc
 
 			if ( Directory.Exists( saves ) )
 				Directory.Move( saves, FormatDirectory( root, m_Backups[m_Backups.Length - 1], GetTimeStamp() ) );
+
+			EliminaCopieInEccesso( root );
 		}
+
+		/// <summary>Cancella le copie che non corrispondono più a nessuna etichetta (per esempio dopo aver ridotto
+		/// la conservazione: con 3 giorni c'erano copie fino a "Two Hundred Sixteenth Backup").</summary>
+		private static void EliminaCopieInEccesso( string root )
+		{
+			foreach ( string d in Directory.GetDirectories( root ) )
+			{
+				string nome = Path.GetFileName( d );
+				if ( FindTimeStamp( nome ) == null )
+					continue;    // non è una copia automatica
+				string etichetta = nome.Substring( 0, nome.IndexOf( '(' ) ).Trim();
+				if ( Array.IndexOf( m_Backups, etichetta ) >= 0 )
+					continue;
+				try { Directory.Delete( d, true ); }
+				catch ( Exception e ) { Console.WriteLine( "Copie automatiche: impossibile cancellare {0}: {1}", nome, e.Message ); }
+			}
+		}
+
 
 		private static DirectoryInfo Match( string[] paths, string match )
 		{

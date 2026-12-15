@@ -58,7 +58,8 @@ namespace Server.Commands
 				if ( !Core.Service )
 					Console.ReadKey( true );
 
-				Core.Kill( true );
+				Server.Misc.PannelloSupervisione.Esci( true );
+
 			}
 			else
 			{

@@ -64,9 +64,17 @@ namespace Server.Misc
             int paG;
             if (w == 1)
             {
-            up:
-                try { paG = Convert.ToInt32(Console.ReadLine()); }
-                catch { Console.WriteLine("Thats not a number,try again."); goto up; }
+                // niente più console "bloccata": una riga che non è un numero annulla la risposta
+                // (prima ripeteva all'infinito "Thats not a number", ingoiando anche lo shutdown del pannello)
+                string riga = Console.ReadLine();
+                if (riga == null || !int.TryParse(riga.Trim(), out paG))
+                {
+                    Console.WriteLine("Risposta alle richieste di aiuto annullata.");
+                    paging = false;
+                    if (riga != null)
+                        Next(riga);    // la riga era un comando: eseguilo
+                    return;
+                }
                 Console.WriteLine("Type your response");
                 object[] ob = new object[] { 2, paG };
                 ThreadPool.QueueUserWorkItem(new WaitCallback(PageResp), ob);
@@ -180,22 +188,21 @@ namespace Server.Misc
             {
                 switch (input.Trim())
                 {
+                    // eseguiti sul thread del gioco; sotto il pannello il riavvio lo fa il pannello (PannelloSupervisione)
                     case "shutdown":
                         {
-                            Misc.AutoSave.Save();
-                            Core.Process.Kill();
+                            Timer.DelayCall(TimeSpan.Zero, delegate { Misc.AutoSave.SaveDuringRestart(); PannelloSupervisione.Esci(false); });
                             break;
                         }
-                    case "shutdown nosave": Core.Process.Kill(); break;
+                    case "shutdown nosave": Timer.DelayCall(TimeSpan.Zero, delegate { PannelloSupervisione.Esci(false); }); break;
                     case "restart":
                         {
                             BroadcastMessage(AccessLevel.Player, 0x35, String.Format("[Server] We are restarting..."));
-                            Misc.AutoSave.Save();
-                            Process.Start(Core.ExePath, Core.Arguments);
-                            Core.Process.Kill();
+                            Timer.DelayCall(TimeSpan.Zero, delegate { Misc.AutoSave.SaveDuringRestart(); PannelloSupervisione.Esci(true); });
                             break;
                         }
-                    case "restart nosave": Process.Start(Core.ExePath, Core.Arguments); Core.Process.Kill(); break;
+                    case "restart nosave": Timer.DelayCall(TimeSpan.Zero, delegate { PannelloSupervisione.Esci(true); }); break;
+
                     case "online":
                         {
                             ArrayList list = new ArrayList();

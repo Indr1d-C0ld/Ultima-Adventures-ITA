@@ -3,31 +3,38 @@
   "nome": "EnableLagConsoleDiagnostics",
   "tipo": "bool",
   "predefinito": false,
-  "descrizione": "Set true to show live [Lag] diagnostics in the server console."
+  "descrizione": "Set true to show live [Lag] diagnostics in the server console.",
+  "riavvio": true
  },
  {
   "nome": "ServerName",
   "tipo": "string",
   "predefinito": "Ultima Adventures",
-  "descrizione": "THE NAME OF YOUR SERVER DON'T MAKE THE NAME LONGER THAN THE CHARACTERS BELOW OR IT GETS CUT OFF"
+  "descrizione": "THE NAME OF YOUR SERVER DON'T MAKE THE NAME LONGER THAN THE CHARACTERS BELOW OR IT GETS CUT OFF",
+  "riavvio": true
  },
  {
   "nome": "AllowSaveFunction",
   "tipo": "bool",
   "predefinito": false,
-  "descrizione": "THIS ALLOWS PLAYERS TO SAVE THE SERVER WITH THE [save COMMAND AND THAT COMMAND IS THEN LISTED IN THEIR HELP SECTION WARNING: MUTLTIPLE SAVE COMMANDS, HAPPENING AT ONCE, CAN CORRUPT THE SAVED GAME FILES THIS IS RECOMMENDED FOR SINGLE PLAYER GAMES...WHERE YOU PERHAPS SET THE ServerSaveMinutes TO A REALLY HIGH VALUE TO AVOID INTERFERENCE IF YOU PLAY THIS GAME ON A PORTABLE USB DRIVE, SERVER SAVE TIMES CAN BE UP TO 60 SECONDS SO TURNING OFF THE AUTO SAVE AND USING THIS OPTION CAN AVOID THE SUDDEN WAIT TIMES FOR SAVES IN THOSE SCENARIOS AS THE PLAYER CAN CHOOSE WHEN TO DO IT"
+  "descrizione": "THIS ALLOWS PLAYERS TO SAVE THE SERVER WITH THE [save COMMAND AND THAT COMMAND IS THEN LISTED IN THEIR HELP SECTION WARNING: MUTLTIPLE SAVE COMMANDS, HAPPENING AT ONCE, CAN CORRUPT THE SAVED GAME FILES THIS IS RECOMMENDED FOR SINGLE PLAYER GAMES...WHERE YOU PERHAPS SET THE ServerSaveMinutes TO A REALLY HIGH VALUE TO AVOID INTERFERENCE IF YOU PLAY THIS GAME ON A PORTABLE USB DRIVE, SERVER SAVE TIMES CAN BE UP TO 60 SECONDS SO TURNING OFF THE AUTO SAVE AND USING THIS OPTION CAN AVOID THE SUDDEN WAIT TIMES FOR SAVES IN THOSE SCENARIOS AS THE PLAYER CAN CHOOSE WHEN TO DO IT",
+  "riavvio": true
  },
  {
   "nome": "ClientVersion",
   "tipo": "bool",
   "predefinito": true,
-  "descrizione": ""
+  "descrizione": "",
+  "nota": "Le cavalcature già esistenti si aggiornano al riavvio."
  },
  {
   "nome": "ServerSaveMinutes",
   "tipo": "double",
   "predefinito": 20.0,
-  "descrizione": "HOW MANY MINUTES BETWEEN AUTOMATIC SERVER SAVES"
+  "descrizione": "HOW MANY MINUTES BETWEEN AUTOMATIC SERVER SAVES",
+  "min": 5,
+  "max": 1440,
+  "riavvio": true
  },
  {
   "nome": "SaveOnCharacterLogout",
@@ -51,31 +58,40 @@
   "nome": "FloorTrapTrigger",
   "tipo": "int",
   "predefinito": 35,
-  "descrizione": "THERE ARE MANY HIDDEN TRAPS ON THE FLOOR. THE VALUE BELOW IS THE PERCENT CHANCE THAT A PLAYER WALKING OVER ONE AUTOMATICALLY *AVOIDS* IT (see HiddenTrap.CheckTrapAvoidance): 0 = TRAPS ALWAYS GET A CHANCE TO TRIGGER, 100 = THEY NEVER TRIGGER."
+  "descrizione": "THERE ARE MANY HIDDEN TRAPS ON THE FLOOR. THE VALUE BELOW IS THE PERCENT CHANCE THAT A PLAYER WALKING OVER ONE AUTOMATICALLY *AVOIDS* IT (see HiddenTrap.CheckTrapAvoidance): 0 = TRAPS ALWAYS GET A CHANCE TO TRIGGER, 100 = THEY NEVER TRIGGER.",
+  "min": 0,
+  "max": 100
  },
  {
   "nome": "GetUnidentifiedChance",
   "tipo": "int",
   "predefinito": 40,
-  "descrizione": "CHANCE THAT ITEMS ARE UNIDENTIFIED IF YOU SET THIS VERY LOW, THEN ITEM IDENTIFICATION STARTS TO BECOME A USELESS SKILL"
+  "descrizione": "CHANCE THAT ITEMS ARE UNIDENTIFIED IF YOU SET THIS VERY LOW, THEN ITEM IDENTIFICATION STARTS TO BECOME A USELESS SKILL",
+  "min": 0,
+  "max": 100
  },
  {
   "nome": "NoMacroing",
   "tipo": "bool",
   "predefinito": false,
-  "descrizione": "SOME SKILLS ARE MEANT TO BE WORKED ACTIVELY BY THE PLAYER THIS SETS THE TONE FOR GAME DIFFICULTY AND CHARACTER DEVELOPMENT SETTING THE BELOW TO FALSE WILL IGNORE THIS FEATURE OF THE GAME"
+  "descrizione": "SOME SKILLS ARE MEANT TO BE WORKED ACTIVELY BY THE PLAYER THIS SETS THE TONE FOR GAME DIFFICULTY AND CHARACTER DEVELOPMENT SETTING THE BELOW TO FALSE WILL IGNORE THIS FEATURE OF THE GAME",
+  "riavvio": true
  },
  {
   "nome": "GetTimeBetweenQuests",
   "tipo": "int",
   "predefinito": 1,
-  "descrizione": "MINUTES"
+  "descrizione": "MINUTES",
+  "min": 0,
+  "max": 10080
  },
  {
   "nome": "GetTimeBetweenArtifactQuests",
   "tipo": "int",
   "predefinito": 2880,
-  "descrizione": "MINUTES"
+  "descrizione": "MINUTES",
+  "min": 0,
+  "max": 43200
  },
  {
   "nome": "CursedVariantsInSosaria",
@@ -141,7 +157,8 @@
   "nome": "CreaturesDetectHidden",
   "tipo": "bool",
   "predefinito": true,
-  "descrizione": "IF TRUE, ALL CREATURES WILL HAVE SOME FORM OF DETECT HIDDEN SKILL THAT IS BASED ON THEIR CREATURE LEVEL. THIS MAKES THE STEALTHY THIEVES HAVE MORE OF A CHALLENGE WHEN THEY ARE TOMB RAIDING"
+  "descrizione": "IF TRUE, ALL CREATURES WILL HAVE SOME FORM OF DETECT HIDDEN SKILL THAT IS BASED ON THEIR CREATURE LEVEL. THIS MAKES THE STEALTHY THIEVES HAVE MORE OF A CHALLENGE WHEN THEY ARE TOMB RAIDING",
+  "nota": "Vale per le creature che compaiono da ora in poi."
  },
  {
   "nome": "NoMountsInCertainRegions",
@@ -165,181 +182,241 @@
   "nome": "HiddenChestDifficultyDefault",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": "BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR HIDDEN CHESTS WHEN NO SPECIFIC SETTING IS FOUND"
+  "descrizione": "BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR HIDDEN CHESTS WHEN NO SPECIFIC SETTING IS FOUND",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultySosaria",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyMoonOfLuna",
   "tipo": "double",
   "predefinito": 1.3,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyAmbrosia",
   "tipo": "double",
   "predefinito": 1.35,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyUmberVeil",
   "tipo": "double",
   "predefinito": 1.3,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyBottleWorldOfKuldar",
   "tipo": "double",
   "predefinito": 1.4,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyLodoria",
   "tipo": "double",
   "predefinito": 1.4,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyDarkMoor",
   "tipo": "double",
   "predefinito": 1.45,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultySerpentIsland",
   "tipo": "double",
   "predefinito": 1.4,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyIslesOfDread",
   "tipo": "double",
   "predefinito": 1.35,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultySavagedEmpire",
   "tipo": "double",
   "predefinito": 1.4,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyUnderworld",
   "tipo": "double",
   "predefinito": 1.5,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyMidlands",
   "tipo": "double",
   "predefinito": 1.4,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyGaia",
   "tipo": "double",
   "predefinito": 1.3,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "HiddenChestDifficultyAszuna",
   "tipo": "double",
   "predefinito": 1.35,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyDefault",
   "tipo": "double",
   "predefinito": 1.2,
-  "descrizione": "BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR SPAWNER CHESTS WHEN NO SPECIFIC SETTING IS FOUND"
+  "descrizione": "BASE MULTIPLIER APPLIED TO LOCK LEVELS FOR SPAWNER CHESTS WHEN NO SPECIFIC SETTING IS FOUND",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultySosaria",
   "tipo": "double",
   "predefinito": 1.2,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyMoonOfLuna",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyAmbrosia",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyUmberVeil",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyBottleWorldOfKuldar",
   "tipo": "double",
   "predefinito": 1.3,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyLodoria",
   "tipo": "double",
   "predefinito": 1.35,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyDarkMoor",
   "tipo": "double",
   "predefinito": 1.4,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultySerpentIsland",
   "tipo": "double",
   "predefinito": 1.3,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyIslesOfDread",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultySavagedEmpire",
   "tipo": "double",
   "predefinito": 1.35,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyUnderworld",
   "tipo": "double",
   "predefinito": 1.45,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyMidlands",
   "tipo": "double",
   "predefinito": 1.35,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyGaia",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "SpawnedChestDifficultyAszuna",
   "tipo": "double",
   "predefinito": 1.3,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 3
  },
  {
   "nome": "IdentifyItemsOnlyInPack",
@@ -351,67 +428,89 @@
   "nome": "SpellDamageIncreaseVsMonsters",
   "tipo": "int",
   "predefinito": 300,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 3,
+  "max": 1000
  },
  {
   "nome": "SpellDamageIncreaseVsPlayers",
   "tipo": "int",
   "predefinito": 100,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 300
  },
  {
   "nome": "SoulForceCap",
   "tipo": "int",
   "predefinito": 50000,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 12000,
+  "max": 1000000
  },
  {
   "nome": "SoulForceMin",
   "tipo": "int",
   "predefinito": 1000,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 10000
  },
  {
   "nome": "FameCap",
   "tipo": "int",
   "predefinito": 15000,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 2000,
+  "max": 32000
  },
  {
   "nome": "StatBonusCap",
   "tipo": "int",
   "predefinito": 115,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 10,
+  "max": 1000
  },
  {
   "nome": "KarmaMax",
   "tipo": "int",
   "predefinito": 15000,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 1000,
+  "max": 32000
  },
  {
   "nome": "KarmaMin",
   "tipo": "int",
   "predefinito": -15000,
-  "descrizione": ""
+  "descrizione": "",
+  "min": -32000,
+  "max": -1000
  },
  {
   "nome": "BardSongMinDurationCap",
   "tipo": "int",
   "predefinito": 5,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 1,
+  "max": 120
  },
  {
   "nome": "RunRoutinesAtStartup",
   "tipo": "bool",
   "predefinito": true,
-  "descrizione": "THE SERVER HAS SOME SELF-CLEANING AND SELF-SUSTAINING SCRIPTS IT RUNS EVERY HOUR, 3 HOURS, & 24 HOURS IF YOU RUN A 24x7 SERVER, YOU CAN SET THE BELOW TO false SINCE YOUR SERVER WILL RUN THESE AT THOSE TIMES IF YOU PLAY SINGLE PLAYER, AND YOU TURN THE SERVER ON/OFF AS REQUIRED, THEN SET THIS TO true SO THESE ROUTINES AT LEAST RUN FOR YOU"
+  "descrizione": "THE SERVER HAS SOME SELF-CLEANING AND SELF-SUSTAINING SCRIPTS IT RUNS EVERY HOUR, 3 HOURS, & 24 HOURS IF YOU RUN A 24x7 SERVER, YOU CAN SET THE BELOW TO false SINCE YOUR SERVER WILL RUN THESE AT THOSE TIMES IF YOU PLAY SINGLE PLAYER, AND YOU TURN THE SERVER ON/OFF AS REQUIRED, THEN SET THIS TO true SO THESE ROUTINES AT LEAST RUN FOR YOU",
+  "riavvio": true
  },
  {
   "nome": "WyrmBody",
   "tipo": "int",
   "predefinito": 723,
-  "descrizione": "THIS IS WHAT WYRMS LOOK LIKE IN THE GAME...IF YOU WANT A DIFFERENT APPEARANCE THEN CHANGE THIS VALUE"
+  "descrizione": "THIS IS WHAT WYRMS LOOK LIKE IN THE GAME...IF YOU WANT A DIFFERENT APPEARANCE THEN CHANGE THIS VALUE",
+  "min": 1,
+  "max": 4095,
+  "nota": "I wyrm nuovi cambiano subito, quelli esistenti al riavvio."
  },
  {
   "nome": "GoodVsEvil",
@@ -423,7 +522,8 @@
   "nome": "FriendsAvoidHeels",
   "tipo": "bool",
   "predefinito": true,
-  "descrizione": "IF true, FOLLOWERS WILL HAVE A MORE RANDOM PATTERN WHEN FOLLOWING YOU, INSTEAD OF ALWAYS STACKED ON TOP OF EACH OTHER"
+  "descrizione": "IF true, FOLLOWERS WILL HAVE A MORE RANDOM PATTERN WHEN FOLLOWING YOU, INSTEAD OF ALWAYS STACKED ON TOP OF EACH OTHER",
+  "nota": "In parte letta solo all'avvio (portata delle bende): per l'effetto completo serve un riavvio."
  },
  {
   "nome": "FriendsGuardFriends",
@@ -432,34 +532,18 @@
   "descrizione": "IF true, FOLLOWERS WILL NOT ONLY GUARD YOU...BUT ALSO YOUR OTHER FOLLOWERS AND ATTACK THOSE THAT YOUR GROUP ATTACKS"
  },
  {
-  "nome": "BoatDecay",
-  "tipo": "int",
-  "predefinito": 30,
-  "descrizione": "HOW MANY DAYS A BOAT WILL LAST BEFORE IT DECAYS, WHERE USING IT REFRESHES THE TIME"
- },
- {
   "nome": "HomeDecay",
   "tipo": "double",
   "predefinito": 60.0,
-  "descrizione": "HOW MANY DAYS A HOUSE WILL LAST BEFORE IT DECAYS, WHERE USING IT REFRESHES THE TIME"
+  "descrizione": "HOW MANY DAYS A HOUSE WILL LAST BEFORE IT DECAYS, WHERE USING IT REFRESHES THE TIME",
+  "min": 1,
+  "max": 3650
  },
  {
   "nome": "TownHousesDecay",
   "tipo": "bool",
   "predefinito": false,
   "descrizione": "DO TOWN HOUSES DECAY IN YOUR GAME AT ALL?"
- },
- {
-  "nome": "LawnsAllowed",
-  "tipo": "bool",
-  "predefinito": true,
-  "descrizione": ""
- },
- {
-  "nome": "HousesPerAccount",
-  "tipo": "int",
-  "predefinito": -1,
-  "descrizione": "HOW MANY HOUSES CAN ONE ACCOUNT HAVE, WHERE -1 IS NOT LIMIT"
  },
  {
   "nome": "EnableDungeonSoundEffects",
@@ -489,31 +573,43 @@
   "nome": "skillcap",
   "tipo": "int",
   "predefinito": 25000,
-  "descrizione": "This server can accomodate unlimited skillcap.  What should a NEW CHARACTER's skillcap be?"
+  "descrizione": "This server can accomodate unlimited skillcap.  What should a NEW CHARACTER's skillcap be?",
+  "min": 7000,
+  "max": 100000,
+  "nota": "Vale per i personaggi creati da ora in poi."
  },
  {
   "nome": "skillcapbarbaric",
   "tipo": "int",
   "predefinito": 100000,
-  "descrizione": "Skill cap for Barbaric characters"
+  "descrizione": "Skill cap for Barbaric characters",
+  "min": 10000,
+  "max": 100000
  },
  {
   "nome": "skillcapwanted",
   "tipo": "int",
   "predefinito": 100000,
-  "descrizione": "Skill cap for Wanted characters"
+  "descrizione": "Skill cap for Wanted characters",
+  "min": 10000,
+  "max": 100000
  },
  {
   "nome": "skillcapalien",
   "tipo": "int",
   "predefinito": 100000,
-  "descrizione": "Skill cap for Alien characters"
+  "descrizione": "Skill cap for Alien characters",
+  "min": 10000,
+  "max": 100000
  },
  {
   "nome": "newstatcap",
   "tipo": "int",
   "predefinito": 250,
-  "descrizione": "This server can accomodate unlimited statcap.  What should a NEW CHARACTER's statcap be?"
+  "descrizione": "This server can accomodate unlimited statcap.  What should a NEW CHARACTER's statcap be?",
+  "min": 100,
+  "max": 1000,
+  "nota": "Vale per i personaggi creati da ora in poi."
  },
  {
   "nome": "powerscrolllevel",
@@ -525,127 +621,171 @@
   "nome": "RegenHitsCap",
   "tipo": "int",
   "predefinito": 18,
-  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs"
+  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs",
+  "min": 0,
+  "max": 18
  },
  {
   "nome": "RegenManaCap",
   "tipo": "int",
   "predefinito": 18,
-  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs"
+  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs",
+  "min": 0,
+  "max": 18
  },
  {
   "nome": "RegenStamCap",
   "tipo": "int",
   "predefinito": 24,
-  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs"
+  "descrizione": "This is equipment cap, not actual cap. See RegenRates.cs",
+  "min": 0,
+  "max": 24
  },
  {
   "nome": "SpellDamage",
   "tipo": "int",
   "predefinito": 300,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 3,
+  "max": 1000
  },
  {
   "nome": "ReflectDamageCap",
   "tipo": "int",
   "predefinito": 200,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 300
  },
  {
   "nome": "LowerReagentCostCap",
   "tipo": "int",
   "predefinito": 100,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 100
  },
  {
   "nome": "LowerManaCostCap",
   "tipo": "int",
   "predefinito": 90,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 10,
+  "max": 100
  },
  {
   "nome": "LuckCap",
   "tipo": "int",
   "predefinito": 4000,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 10000
  },
  {
   "nome": "BandageSpeedMin",
   "tipo": "double",
   "predefinito": 3.0,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 30
  },
  {
   "nome": "MinimumSwingDelaySeconds",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0.5,
+  "max": 5,
+  "nota": "Senza effetto con l'espansione attuale (SA): il minimo è fisso a 1,25 s."
  },
  {
   "nome": "SwingSpeedCap",
   "tipo": "int",
   "predefinito": 100,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 100,
+  "nota": "Solo visualizzato nella scheda del personaggio."
  },
  {
   "nome": "HitChanceCap",
   "tipo": "int",
   "predefinito": 45,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 100
  },
  {
   "nome": "DefendChanceCap",
   "tipo": "int",
   "predefinito": 45,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 100
  },
  {
   "nome": "CastSpeedCap",
   "tipo": "int",
   "predefinito": 2,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 6
  },
  {
   "nome": "PhylacterySkillStatGainCap",
   "tipo": "int",
   "predefinito": 14,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 50
  },
  {
   "nome": "CastRecoveryCap",
   "tipo": "int",
   "predefinito": 6,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 10
  },
  {
   "nome": "DamageIncreaseCap",
   "tipo": "int",
   "predefinito": 300,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 500
  },
  {
   "nome": "WeaponSpeedCap",
   "tipo": "int",
   "predefinito": 100,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 100
  },
  {
   "nome": "curseincrease",
   "tipo": "int",
   "predefinito": 3000,
-  "descrizione": "base for balancelevel calculation - higher means quicker increases, lower for less"
+  "descrizione": "base for balancelevel calculation - higher means quicker increases, lower for less",
+  "min": 1,
+  "max": 100000
  },
  {
   "nome": "DamageToPets",
   "tipo": "double",
   "predefinito": 1.0,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 1,
+  "max": 5
  },
  {
   "nome": "CriticalToPets",
   "tipo": "int",
   "predefinito": 0,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 100
  },
  {
   "nome": "AllowFreePVPlacement",
@@ -657,13 +797,18 @@
   "nome": "BalanceGoldSwing",
   "tipo": "double",
   "predefinito": 10.0,
-  "descrizione": "punti percentuali di oro in più/in meno agli estremi"
+  "descrizione": "punti percentuali di oro in più/in meno agli estremi",
+  "min": 0,
+  "max": 45
  },
  {
   "nome": "BalanceMonsterSwing",
   "tipo": "double",
   "predefinito": 0.2,
-  "descrizione": "variazione relativa dei punti ferita dei mostri agli estremi"
+  "descrizione": "variazione relativa dei punti ferita dei mostri agli estremi",
+  "min": 0,
+  "max": 0.9,
+  "nota": "Vale per le creature che compaiono da ora in poi."
  },
  {
   "nome": "BeginnerProtectionEnabled",
@@ -675,13 +820,17 @@
   "nome": "BeginnerProtectionHours",
   "tipo": "double",
   "predefinito": 20.0,
-  "descrizione": "ore di gioco del personaggio"
+  "descrizione": "ore di gioco del personaggio",
+  "min": 0,
+  "max": 1000
  },
  {
   "nome": "BeginnerProtectionSkillPoints",
   "tipo": "int",
   "predefinito": 300,
-  "descrizione": "punti abilità totali"
+  "descrizione": "punti abilità totali",
+  "min": 0,
+  "max": 7000
  },
  {
   "nome": "RestedInspirationEnabled",
@@ -693,19 +842,25 @@
   "nome": "RestMinutesPerInspirationMinute",
   "tipo": "double",
   "predefinito": 4.0,
-  "descrizione": "4 min di riposo = 1 min di ispirazione"
+  "descrizione": "4 min di riposo = 1 min di ispirazione",
+  "min": 0.5,
+  "max": 60
  },
  {
   "nome": "MaxInspirationMinutes",
   "tipo": "double",
   "predefinito": 120.0,
-  "descrizione": "massimo accumulabile"
+  "descrizione": "massimo accumulabile",
+  "min": 0,
+  "max": 1440
  },
  {
   "nome": "InspirationGainMultiplier",
   "tipo": "double",
   "predefinito": 2.0,
-  "descrizione": "probabilità di guadagno x2 mentre si è ispirati"
+  "descrizione": "probabilità di guadagno x2 mentre si è ispirati",
+  "min": 1,
+  "max": 5
  },
  {
   "nome": "VarietyBonusEnabled",
@@ -717,19 +872,25 @@
   "nome": "VarietyWindowMinutes",
   "tipo": "double",
   "predefinito": 30.0,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 10080
  },
  {
   "nome": "VarietySkillsNeeded",
   "tipo": "int",
   "predefinito": 4,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 2,
+  "max": 10
  },
  {
   "nome": "VarietyGainMultiplier",
   "tipo": "double",
   "predefinito": 1.25,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 1,
+  "max": 5
  },
  {
   "nome": "SoftenHighSkillGains",
@@ -741,13 +902,17 @@
   "nome": "StatGainDelayMinutes",
   "tipo": "double",
   "predefinito": 10.0,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 0,
+  "max": 1440
  },
  {
   "nome": "TrainerMaxSkill",
   "tipo": "double",
   "predefinito": 50.0,
-  "descrizione": ""
+  "descrizione": "",
+  "min": 20,
+  "max": 100
  },
  {
   "nome": "AutoAccountCreation",
@@ -759,48 +924,83 @@
   "nome": "MaxAccountsPerIP",
   "tipo": "int",
   "predefinito": 10,
-  "descrizione": "Numero massimo di account creabili dallo stesso indirizzo IP"
+  "descrizione": "Numero massimo di account creabili dallo stesso indirizzo IP",
+  "min": 1,
+  "max": 100
  },
  {
   "nome": "PrigioneMappa",
   "tipo": "int",
   "predefinito": 3,
-  "descrizione": "Map ID of the staff jail (3 = Serpent Island)"
+  "descrizione": "Map ID of the staff jail (3 = Serpent Island)",
+  "min": 0,
+  "max": 36,
+  "valori": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   33,
+   34,
+   35,
+   36
+  ],
+  "riavvio": true
  },
  {
   "nome": "PrigioneX",
   "tipo": "int",
   "predefinito": 1960,
-  "descrizione": "Jail cell X"
+  "descrizione": "Jail cell X",
+  "min": 0,
+  "max": 7167,
+  "nota": "Deve stare dentro l'area della prigione."
  },
  {
   "nome": "PrigioneY",
   "tipo": "int",
   "predefinito": 1326,
-  "descrizione": "Jail cell Y"
+  "descrizione": "Jail cell Y",
+  "min": 0,
+  "max": 4095,
+  "nota": "Deve stare dentro l'area della prigione."
  },
  {
   "nome": "PrigioneAreaX",
   "tipo": "int",
   "predefinito": 1946,
-  "descrizione": "Jail area left"
+  "descrizione": "Jail area left",
+  "min": 0,
+  "max": 7167,
+  "riavvio": true
  },
  {
   "nome": "PrigioneAreaY",
   "tipo": "int",
   "predefinito": 1310,
-  "descrizione": "Jail area top"
+  "descrizione": "Jail area top",
+  "min": 0,
+  "max": 4095,
+  "riavvio": true
  },
  {
   "nome": "PrigioneAreaLarghezza",
   "tipo": "int",
   "predefinito": 27,
-  "descrizione": "Jail area width"
+  "descrizione": "Jail area width",
+  "min": 1,
+  "max": 500,
+  "riavvio": true
  },
  {
   "nome": "PrigioneAreaAltezza",
   "tipo": "int",
   "predefinito": 25,
-  "descrizione": "Jail area height"
+  "descrizione": "Jail area height",
+  "min": 1,
+  "max": 500,
+  "riavvio": true
  }
 ]

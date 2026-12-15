@@ -657,14 +657,14 @@ PAGINE.moderazione = {
     box.innerHTML = r.pagine.length ? `<div class="tab-wrap"><table class="t"><tr><th>Quando</th><th>Da</th><th>Tipo</th><th>Messaggio</th><th></th></tr>${r.pagine.map(p =>
       `<tr><td style="white-space:nowrap">${fa(p.inviata)}</td><td><a href="#" data-s="${p.serial}">${esc(p.mittente || "?")}</a></td><td><span class="tag">${esc(p.tipo)}</span></td>
        <td>${esc(p.messaggio)}${p.gestita_da ? `<div class="dim" style="font-size:12px">presa in carico da ${esc(p.gestita_da)}</div>` : ""}</td>
-       <td style="white-space:nowrap"><button class="btn piccolo oro" data-r="${p.indice}" data-n="${esc(p.mittente || "")}">Rispondi e chiudi</button> <button class="btn piccolo" data-c="${p.indice}">Chiudi</button></td></tr>`).join("")}</table></div>`
+       <td style="white-space:nowrap"><button class="btn piccolo oro" data-r="${p.serial}" data-i="${esc(p.inviata)}" data-n="${esc(p.mittente || "")}">Rispondi e chiudi</button> <button class="btn piccolo" data-c="${p.serial}" data-i="${esc(p.inviata)}">Chiudi</button></td></tr>`).join("")}</table></div>`
       : `<div class="vuoto">Nessuna richiesta in attesa</div>`;
     $$("a[data-s]", box).forEach(a => a.onclick = e => { e.preventDefault(); schedaPersonaggio(+a.dataset.s); });
     $$("[data-r]", box).forEach(b => b.onclick = async () => {
       const v = await dialogo({ titolo: "Risposta a " + b.dataset.n, testo: "Il giocatore la riceve in gioco; la richiesta viene chiusa.", campi: [{ nome: "t", etichetta: "Risposta", tipo: "textarea", righe: 4 }], conferma: "Invia e chiudi" });
-      if (v && v.t.trim()) { if (await azione("rispondi-pagina", { indice: +b.dataset.r, testo: v.t.trim() })) { this.pagine(); aggiornaStato(); } }
+      if (v && v.t.trim()) { if (await azione("rispondi-pagina", { serial: +b.dataset.r, inviata: b.dataset.i, testo: v.t.trim() })) { this.pagine(); aggiornaStato(); } else this.pagine(); }
     });
-    $$("[data-c]", box).forEach(b => b.onclick = async () => { if (await azione("rispondi-pagina", { indice: +b.dataset.c, testo: "" })) { this.pagine(); aggiornaStato(); } });
+    $$("[data-c]", box).forEach(b => b.onclick = async () => { await azione("rispondi-pagina", { serial: +b.dataset.c, inviata: b.dataset.i, testo: "" }); this.pagine(); aggiornaStato(); });
   },
   giocatori() {
     const box = $("#m-sorv"); if (!box) return;
@@ -1069,7 +1069,7 @@ PAGINE.statistiche = {
 
 // ============================================================================ IMPOSTAZIONI DI GIOCO
 const TERRE = { Default: "valore base", Sosaria: "Sosaria", Lodoria: "Lodoria", DarkMoor: "DarkMoor", SerpentIsland: "Serpent Island", IslesOfDread: "Isles of Dread", SavagedEmpire: "Savaged Empire", Midlands: "Midlands", Underworld: "Underworld", Gaia: "Gaia", Aszuna: "Aszuna", MoonOfLuna: "Luna", Ambrosia: "Ambrosia", UmberVeil: "Umber Veil", BottleWorldOfKuldar: "Kuldar" };
-/* nome: [categoria, etichetta, descrizione, riavvio?] */
+/* nome: [categoria, etichetta, descrizione]; «al riavvio», minimi e massimi vengono dal catalogo (impostazioni-meta.json) */
 const IMP = {
   ServerName: ["server", "Nome del server", "Mostrato nell'elenco dei server del client. Al massimo una ventina di caratteri.", 1],
   ServerSaveMinutes: ["server", "Intervallo dei salvataggi (minuti)", "Ogni quanti minuti il mondo viene salvato automaticamente.", 1],
@@ -1081,7 +1081,7 @@ const IMP = {
   PersistentBlackjack: ["server", "Tavoli di blackjack persistenti", "Conserva le impostazioni personalizzate dei tavoli di blackjack."],
   AutoAccountCreation: ["account", "Creazione automatica degli account", "Il primo accesso con un nome nuovo crea l'account. Disattivalo per creare gli account solo dal pannello o in gioco."],
   MaxAccountsPerIP: ["account", "Account per indirizzo IP", "Quanti account si possono creare dallo stesso IP."],
-  HousesPerAccount: ["case", "Case per account", "Quante case può possedere un account (-1 = nessun limite)."],
+  /* HousesPerAccount, BoatDecay, LawnsAllowed: tolte, il gioco non le usa */
   BeginnerProtectionEnabled: ["principianti", "Protezione dei principianti", "I personaggi nuovi sono protetti finché non superano le soglie qui sotto."],
   BeginnerProtectionHours: ["principianti", "Durata della protezione (ore di gioco)", "Ore di gioco del personaggio oltre le quali la protezione termina."],
   BeginnerProtectionSkillPoints: ["principianti", "Soglia di abilità della protezione", "Punti abilità totali oltre i quali la protezione termina."],
@@ -1152,10 +1152,8 @@ const IMP = {
   IdentifyItemsOnlyInPack: ["oggetti", "Identifica solo nello zaino", "Gli oggetti vanno messi nello zaino per essere identificati."],
   GetTimeBetweenQuests: ["oggetti", "Attesa tra le missioni (minuti)", ""],
   GetTimeBetweenArtifactQuests: ["oggetti", "Attesa tra le missioni degli artefatti (minuti)", "2880 = 2 giorni."],
-  BoatDecay: ["case", "Durata delle barche (giorni)", "Giorni prima che una barca inutilizzata decada; usarla rinnova il tempo."],
   HomeDecay: ["case", "Durata delle case (giorni)", "Giorni prima che una casa inutilizzata decada; usarla rinnova il tempo."],
   TownHousesDecay: ["case", "Decadimento delle case di città", ""],
-  LawnsAllowed: ["case", "Prati e giardini", ""],
   AllowFreePVPlacement: ["case", "Mercanti dei giocatori ovunque", "I mercanti dei giocatori si possono piazzare ovunque, tranne in città e sotterranei."],
   buysellcontext: ["case", "Menu Compra/Vendi sui mercanti", "Voci Compra e Vendi nel menu contestuale dei mercanti."],
   PrigioneMappa: ["moderazione", "Terra della prigione", "Numero della mappa dove si trova la cella (3 = Serpent Island, dove c'è Peter's Prison).", 1],
@@ -1169,10 +1167,17 @@ const IMP = {
 const CATEGORIE = [["server", "Server e salvataggi"], ["account", "Account e accesso"], ["moderazione", "Moderazione e prigione"], ["principianti", "Principianti e progressione"], ["equilibrio", "Equilibrio del mondo"], ["combattimento", "Combattimento e limiti"], ["mondo", "Mondo, creature e trappole"], ["oggetti", "Oggetti, tesori e missioni"], ["maledetti", "Varianti maledette per terra"], ["forzieri", "Difficoltà dei forzieri per terra"], ["case", "Case, barche e commercio"], ["altro", "Altre"]];
 function infoImp(c) {
   let m;
-  if (IMP[c.nome]) { const [cat, et, d, r] = IMP[c.nome]; return { cat, et, d: d || c.descrizione || "", r }; }
-  if ((m = c.nome.match(/^CursedVariantsIn(.+)$/))) return { cat: "maledetti", et: "Varianti maledette: " + (TERRE[m[1]] || m[1]), d: "Mostri in versione maledetta, più forti e con bottino migliore." };
-  if ((m = c.nome.match(/^(Hidden|Spawned)ChestDifficulty(.+)$/))) return { cat: "forzieri", et: (m[1] === "Hidden" ? "Forzieri nascosti: " : "Forzieri dei mostri: ") + (TERRE[m[2]] || m[2]), d: "Moltiplicatore della difficoltà delle serrature." };
-  return { cat: "altro", et: c.nome, d: c.descrizione || "" };
+  const r = !!c.riavvio;   // dal catalogo (impostazioni-meta.json): letta solo all'avvio del server
+  if (IMP[c.nome]) { const [cat, et, d] = IMP[c.nome]; return { cat, et, d: d || c.descrizione || "", r }; }
+  if ((m = c.nome.match(/^CursedVariantsIn(.+)$/))) return { cat: "maledetti", et: "Varianti maledette: " + (TERRE[m[1]] || m[1]), d: "Mostri in versione maledetta, più forti e con bottino migliore.", r };
+  if ((m = c.nome.match(/^(Hidden|Spawned)ChestDifficulty(.+)$/))) return { cat: "forzieri", et: (m[1] === "Hidden" ? "Forzieri nascosti: " : "Forzieri dei mostri: ") + (TERRE[m[2]] || m[2]), d: "Moltiplicatore della difficoltà delle serrature.", r };
+  return { cat: "altro", et: c.nome, d: c.descrizione || "", r };
+}
+function limitiImp(c) {
+  if (c.valori) return "valori ammessi: " + c.valori.join(", ");
+  if (c.min === undefined && c.max === undefined) return "";
+  const f = v => String(v).replace(".", ",");
+  return `da ${f(c.min)} a ${f(c.max)}`;
 }
 PAGINE.impostazioni = {
   cat: null, val: {}, mod: {}, filtro: "", soloMod: false,
@@ -1186,7 +1191,7 @@ PAGINE.impostazioni = {
         <select id="i-cat"><option value="">Tutte le categorie</option>${CATEGORIE.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
         <label class="muted" style="font-size:13px"><input type="checkbox" id="i-solo"${this.soloMod ? " checked" : ""}> solo le modificate</label></div>
         <div class="riga"><span class="dim" id="i-stato"></span><button class="btn" id="i-annulla" disabled>Annulla</button><button class="btn oro" id="i-salva" disabled>Salva le modifiche</button></div></div>
-        <div class="dim" style="font-size:12px;margin-top:8px">Le modifiche valgono subito per le regole lette durante il gioco; quelle segnate con ↻ richiedono un riavvio del server. Il pulsante ✕ riporta un valore a quello originale.</div></div>
+        <div class="dim" style="font-size:12px;margin-top:8px">Le modifiche valgono subito per le regole lette durante il gioco; quelle segnate «al riavvio» hanno effetto dal prossimo riavvio del server. I valori numerici hanno un minimo e un massimo: fuori intervallo il server usa il limite più vicino. Il pulsante ✕ riporta un valore a quello originale.</div></div>
       <div class="card" id="i-elenco"></div>`;
     $("#i-filtro").oninput = e => { this.filtro = e.target.value; this.mostra(); };
     $("#i-cat").onchange = () => this.mostra();
@@ -1204,9 +1209,10 @@ PAGINE.impostazioni = {
       const v = this.valore(c), eff = v === null ? String(c.predefinito) : v, mod = v !== null, cambiata = c.nome in this.mod;
       let inp;
       if (c.tipo === "bool") inp = `<label class="interruttore"><input type="checkbox" data-n="${c.nome}"${eff === "true" ? " checked" : ""}><span></span></label>`;
-      else inp = `<input type="${c.tipo === "string" ? "text" : "number"}" data-n="${c.nome}" value="${esc(eff)}"${c.tipo === "double" ? ' step="any"' : c.tipo === "int" ? ' step="1"' : ""}>`;
-      return `<div class="imp${mod ? " mod" : ""}"${cambiata ? ' style="outline:1px dashed var(--gold)"' : ""}><div><div class="n">${esc(c.et)}${c.r ? ' <span title="richiede un riavvio" class="dim">↻</span>' : ""}</div>
-        ${c.d ? `<div class="d">${esc(c.d)}</div>` : ""}<div class="c">${esc(c.nome)} · originale: ${esc(String(c.predefinito))}</div></div>
+      else inp = `<input type="${c.tipo === "string" ? "text" : "number"}" data-n="${c.nome}" value="${esc(eff)}"${c.tipo === "double" ? ' step="any"' : c.tipo === "int" ? ' step="1"' : ""}${c.min !== undefined ? ` min="${c.min}" max="${c.max}"` : ""}>`;
+      const lim = limitiImp(c);
+      return `<div class="imp${mod ? " mod" : ""}"${cambiata ? ' style="outline:1px dashed var(--gold)"' : ""}><div><div class="n">${esc(c.et)}${c.r ? ' <span title="vale dal prossimo riavvio del server" class="tag" style="font-size:11px">al riavvio</span>' : ""}</div>
+        ${c.d ? `<div class="d">${esc(c.d)}</div>` : ""}${c.nota ? `<div class="d dim">${esc(c.nota)}</div>` : ""}<div class="c">${esc(c.nome)} · originale: ${esc(String(c.predefinito))}${lim ? " · " + esc(lim) : ""}</div></div>
         <div>${inp}</div><div>${mod ? `<button class="annulla" title="Riporta al valore originale" data-r="${c.nome}">✕</button>` : ""}</div></div>`;
     };
     $("#i-elenco").innerHTML = gruppi.length ? gruppi.map(([t, x]) => `<div class="imp-gruppo"><h4>${t}</h4>${x.map(riga).join("")}</div>`).join("") : `<div class="vuoto">Nessuna impostazione corrisponde</div>`;
@@ -1230,8 +1236,7 @@ PAGINE.impostazioni = {
       const r = await api("api/admin/impostazioni", { corpo: { valori } });
       const n = Object.keys(r.cambiati).length;
       avviso(`${n} impostazion${n === 1 ? "e salvata" : "i salvate"}${S.acceso ? " e applicate al server" : ": varranno al prossimo avvio"}`);
-      const riavvio = Object.keys(r.cambiati).some(k => IMP[k]?.[3]);
-      if (riavvio && S.acceso) avviso("Alcune modifiche richiedono un riavvio del server per avere effetto");
+      if ((r.riavvio || []).length && S.acceso) avviso("Hanno effetto dal prossimo riavvio del server: " + r.riavvio.join(", "));
       this.entra();
     } catch {}
   },

@@ -32,8 +32,15 @@ namespace Server.Engines.OrbRemoteServer
 		{
 		}
 
+		// Server di UO Architect (porta 2594) DISATTIVATO: ascoltava su tutte le interfacce e non lo usiamo.
+		// Per riattivarlo: Enabled = true (ascolta comunque solo su 127.0.0.1, vedi Run).
+		public static bool Enabled = false;
+
 		static OrbServer()
 		{
+			if ( !Enabled )
+				return;
+
 			StartServer();
 
 			OrbConnection.OnLogin += new OrbConnection.LoginEvent(OnLogin);
@@ -196,7 +203,12 @@ namespace Server.Engines.OrbRemoteServer
 			try{
 			Console.WriteLine("\n{0} {1} is listening on port {2}", SERVER_NAME, SERVER_VERSION, SERVER_PORT);
 			// Create Tcp channel using the selected Port number
-			TcpChannel chan = new TcpChannel(SERVER_PORT);
+			System.Collections.IDictionary props = new Hashtable();
+			props["port"] = SERVER_PORT;
+			props["bindTo"] = "127.0.0.1";
+			props["rejectRemoteRequests"] = true;
+			TcpChannel chan = new TcpChannel(props, null, null);
+
 			ChannelServices.RegisterChannel(chan);	//register channel
 
 			// register the remote object

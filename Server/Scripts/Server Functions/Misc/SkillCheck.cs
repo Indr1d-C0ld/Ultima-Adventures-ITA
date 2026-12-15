@@ -1036,6 +1036,11 @@ namespace Server.Misc
 				if ( ((PlayerMobile)from).FastGain > 2)
 					m_StatGainDelay = TimeSpan.FromMinutes( ( m_DefaultStatGainDelay / 2 ));
 			}
+			// il filatterio sottrae fino a ~10 minuti: un ritardo negativo sommato a LastStrGain = DateTime.MinValue
+			// (caratteristica mai aumentata) lanciava un'eccezione e faceva cadere il server
+			if ( m_StatGainDelay < TimeSpan.Zero )
+				m_StatGainDelay = TimeSpan.Zero;
+
 		
 			switch( stat )
 			{

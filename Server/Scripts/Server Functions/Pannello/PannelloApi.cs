@@ -34,6 +34,7 @@ namespace Server.Misc
 			public string Risultato;
 			public int Codice = 200;
 			public ManualResetEvent Fatto = new ManualResetEvent( false );
+			public bool Iniziato, Annullato;      // protetti da lock( this )
 		}
 
 		private static readonly Queue<Lavoro> m_Coda = new Queue<Lavoro>();
@@ -112,9 +113,21 @@ namespace Server.Misc
 					l.Parametri = p;
 					lock ( m_Coda ) m_Coda.Enqueue( l );
 
+					bool scaduto = false;
 					if ( !l.Fatto.WaitOne( 15000 ) )
 					{
-						codice = 504; corpo = "{\"ok\":false,\"errore\":\"il server di gioco non ha risposto in tempo\"}";
+						lock ( l )
+						{
+							// non ancora iniziato: lo si annulla, così non verrà eseguito più tardi
+							// (prima un'azione scaduta veniva eseguita lo stesso: ripetendola, un dono d'oro diventava doppio)
+							if ( !l.Iniziato ) { l.Annullato = true; scaduto = true; }
+						}
+						if ( !scaduto )
+							l.Fatto.WaitOne();    // già in esecuzione: si aspetta l'esito vero
+					}
+					if ( scaduto )
+					{
+						codice = 504; corpo = "{\"ok\":false,\"errore\":\"il server di gioco non ha risposto in tempo: azione annullata, non eseguita\"}";
 					}
 					else
 					{
@@ -151,6 +164,12 @@ namespace Server.Misc
 					l = m_Coda.Dequeue();
 				}
 
+				lock ( l )
+				{
+					if ( l.Annullato ) continue;
+					l.Iniziato = true;
+				}
+
 				try { l.Risultato = Instrada( l.Percorso, l.Parametri ); }
 				catch ( RichiestaErrata e ) { l.Codice = 400; l.Risultato = "{\"ok\":false,\"errore\":" + Json.Str( e.Message ) + "}"; }
 				catch ( Exception e ) { l.Codice = 500; l.Risultato = "{\"ok\":false,\"errore\":" + Json.Str( e.GetType().Name + ": " + e.Message ) + "}"; Console.WriteLine( "Pannello API: {0}", e ); }
@@ -177,6 +196,8 @@ namespace Server.Misc
 				case "impostazioni": return Impostazioni();
 				case "ricarica-impostazioni": PannelloConfig.Ricarica(); return Ok( "impostazioni ricaricate" );
 				case "azione": return Azione( p );
+				case "arresta": return Arresta();
+				case "salvataggi-automatici": return SalvataggiAutomatici( p );
 				default: throw new RichiestaErrata( "percorso sconosciuto: " + percorso );
 			}
 		}
@@ -212,6 +233,7 @@ namespace Server.Misc
 			j.K( "ultimo_salvataggio" ).S( m_UltimoSalvataggio == DateTime.MinValue ? null : m_UltimoSalvataggio.ToString( "o" ) );
 			j.K( "salvataggio_minuti" ).D( MyServerSettings.ServerSaveMinutes() );
 			j.K( "salvando" ).B( World.Saving );
+			j.K( "salvataggi_automatici" ).B( AutoSave.SavesEnabled );
 			j.K( "pagine_aiuto" ).N( PageQueue.List.Count );
 			j.Fine();
 			return j.ToString();
@@ -534,10 +556,84 @@ namespace Server.Misc
 			return j.ToString();
 		}
 
+		// ------------------------------------------------------------------ arresto e salvataggi
+		private static bool m_Arresto;
+
+		/// <summary>Arresto chiesto dal pannello: salva il mondo ed esce, senza passare dalla console
+		/// (che il comando "pages" poteva lasciare in attesa di un numero).</summary>
+		private static string Arresta()
+		{
+			if ( !m_Arresto )
+			{
+				m_Arresto = true;
+				AutoSave.SavesEnabled = false;
+				Timer.DelayCall( TimeSpan.FromSeconds( 0.5 ), new TimerCallback( delegate
+				{
+					try { AutoSave.SaveDuringRestart(); }
+					catch ( Exception e ) { Console.WriteLine( "Pannello: salvataggio prima dell'arresto non riuscito: {0}", e ); }
+					PannelloSupervisione.Esci( false );
+				} ) );
+			}
+			return Ok( "salvataggio del mondo e arresto in corso" );
+		}
+
+		private static int m_Sospensione;
+
+		/// <summary>Sospende o riattiva i salvataggi automatici (per un backup coerente). La sospensione
+		/// scade da sola dopo "minuti" (predefinito 10), anche se il pannello non la revoca.</summary>
+		private static string SalvataggiAutomatici( NameValueCollection p )
+		{
+			bool attivi = p["attivi"] != "0";
+			int n = ++m_Sospensione;
+			if ( attivi )
+				AutoSave.SavesEnabled = true;
+			else
+			{
+				double minuti;
+				if ( !double.TryParse( p["minuti"] ?? "10", NumberStyles.Float, CultureInfo.InvariantCulture, out minuti ) || minuti <= 0 || minuti > 60 ) minuti = 10;
+				AutoSave.SavesEnabled = false;
+				Timer.DelayCall( TimeSpan.FromMinutes( minuti ), new TimerCallback( delegate
+				{
+					if ( n == m_Sospensione && !m_Arresto && !AutoSave.SavesEnabled )
+					{
+						AutoSave.SavesEnabled = true;
+						Console.WriteLine( "Pannello: la sospensione dei salvataggi automatici è scaduta, riattivati" );
+					}
+				} ) );
+			}
+			Json j = new Json();
+			j.Ogg(); j.K( "ok" ).B( true ); j.K( "salvataggi_automatici" ).B( AutoSave.SavesEnabled ); j.K( "salvando" ).B( World.Saving );
+			j.K( "ultimo_salvataggio" ).S( m_UltimoSalvataggio == DateTime.MinValue ? null : m_UltimoSalvataggio.ToString( "o" ) );
+			j.Fine();
+			return j.ToString();
+		}
+
 		// ------------------------------------------------------------------ azioni
 		private static string Ok( string msg )
 		{
 			return "{\"ok\":true,\"messaggio\":" + Json.Str( msg ) + "}";
+		}
+
+		/// <summary>Livello dell'amministratore che agisce dal pannello (parametro "autore", messo dal backend).</summary>
+		private static AccessLevel LivelloAutore( NameValueCollection p )
+		{
+			Account a = Accounts.GetAccount( p["autore"] ?? "" ) as Account;
+			if ( a == null || a.Banned || a.AccessLevel < AccessLevel.Administrator )
+				throw new RichiestaErrata( "permessi insufficienti" );
+			return a.AccessLevel;
+		}
+
+		/// <summary>Si può agire su un account solo se ha un grado più basso del proprio (o se è il proprio, quando permesso).</summary>
+		private static void ControllaGrado( NameValueCollection p, Account bersaglio, bool ancheSeStesso )
+		{
+			AccessLevel mio = LivelloAutore( p );
+			bool stesso = Insensitive.Equals( bersaglio.Username, p["autore"] ?? "" );
+			if ( stesso && ancheSeStesso ) return;
+			if ( stesso ) throw new RichiestaErrata( "non puoi farlo sul tuo account" );
+			if ( bersaglio.AccessLevel >= mio && mio < AccessLevel.Owner )
+				throw new RichiestaErrata( "l'account " + bersaglio.Username + " ha un grado pari o superiore al tuo" );
+			if ( bersaglio.AccessLevel > mio )
+				throw new RichiestaErrata( "l'account " + bersaglio.Username + " ha un grado superiore al tuo" );
 		}
 
 		private static Account TrovaAccount( NameValueCollection p )
@@ -585,6 +681,7 @@ namespace Server.Misc
 				{
 					Account a = TrovaAccount( p );
 					if ( a.AccessLevel >= AccessLevel.Administrator && tipo == "blocca" ) throw new RichiestaErrata( "non si può bloccare un amministratore" );
+					ControllaGrado( p, a, false );
 					a.Banned = tipo == "blocca";
 					if ( a.Banned )
 						for ( int i = 0; i < a.Length; i++ )
@@ -635,8 +732,13 @@ namespace Server.Misc
 				{
 					Account a = TrovaAccount( p );
 					AccessLevel lv;
-					try { lv = (AccessLevel)Enum.Parse( typeof( AccessLevel ), p["livello"] ?? "", true ); }
+					string nomeLv = ( p["livello"] ?? "" ).Trim();
+					if ( nomeLv.Length == 0 || char.IsDigit( nomeLv[0] ) || nomeLv[0] == '-' ) throw new RichiestaErrata( "livello non valido" );
+					try { lv = (AccessLevel)Enum.Parse( typeof( AccessLevel ), nomeLv, true ); }
 					catch { throw new RichiestaErrata( "livello non valido" ); }
+					if ( !Enum.IsDefined( typeof( AccessLevel ), lv ) ) throw new RichiestaErrata( "livello non valido" );
+					ControllaGrado( p, a, false );
+					if ( lv > LivelloAutore( p ) ) throw new RichiestaErrata( "non puoi assegnare un grado superiore al tuo" );
 					a.AccessLevel = lv;
 					for ( int i = 0; i < a.Length; i++ ) if ( a[i] != null ) a[i].AccessLevel = lv;
 					return Ok( "account " + a.Username + " ora è " + lv );
@@ -644,6 +746,7 @@ namespace Server.Misc
 				case "password":
 				{
 					Account a = TrovaAccount( p );
+					ControllaGrado( p, a, true );
 					string pw = p["nuova"] ?? "";
 					if ( pw.Length < 6 ) throw new RichiestaErrata( "la password deve avere almeno 6 caratteri" );
 					a.SetPassword( pw );
@@ -653,6 +756,7 @@ namespace Server.Misc
 				{
 					Account a = TrovaAccount( p );
 					if ( a.AccessLevel >= AccessLevel.Administrator ) throw new RichiestaErrata( "non si può eliminare un amministratore dal pannello" );
+					ControllaGrado( p, a, false );
 					for ( int i = 0; i < a.Length; i++ ) if ( a[i] != null && a[i].NetState != null ) a[i].NetState.Dispose();
 					string nome = a.Username;
 					a.Delete();
@@ -703,16 +807,26 @@ namespace Server.Misc
 				}
 				case "salva":
 				{
-					World.Save();
+					World.WaitForWriteCompletion();
+					World.Save( true, false );     // scrittura completa prima di rispondere (serve al backup coerente)
+					World.WaitForWriteCompletion();
 					return Ok( "mondo salvato" );
 				}
 				case "rispondi-pagina":
 				{
-					int idx;
-					int.TryParse( p["indice"], out idx );
-					ArrayList list = PageQueue.List;
-					if ( idx < 0 || idx >= list.Count ) throw new RichiestaErrata( "richiesta di aiuto non trovata" );
-					PageEntry e = (PageEntry)list[idx];
+					// la richiesta si identifica per mittente (serial) e ora d'invio, non per posizione
+					// nell'elenco: l'elenco cambia mentre l'amministratore scrive la risposta
+					int serial;
+					if ( !int.TryParse( p["serial"], out serial ) ) throw new RichiestaErrata( "richiesta di aiuto non indicata" );
+					string inviata = p["inviata"] ?? "";
+					PageEntry e = null;
+					foreach ( object o in PageQueue.List )
+					{
+						PageEntry pe = o as PageEntry;
+						if ( pe != null && pe.Sender != null && pe.Sender.Serial.Value == serial && pe.Sent.ToString( "o" ) == inviata ) { e = pe; break; }
+					}
+					if ( e == null ) throw new RichiestaErrata( "richiesta di aiuto non trovata: forse è già stata chiusa" );
+
 					if ( e.Sender != null && testo.Length > 0 )
 					{
 						e.Sender.SendMessage( 0x35, "[Risposta dello staff] " + testo );

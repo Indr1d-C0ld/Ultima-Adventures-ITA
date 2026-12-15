@@ -4,4 +4,6 @@ Description=Backup dei salvataggi di Ultima Adventures
 [Service]
 Type=oneshot
 User=ultima
+UMask=0027
+TimeoutStartSec=45min
 ExecStart=/opt/ultima-adventures/backup-salvataggi.sh

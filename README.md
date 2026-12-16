@@ -139,7 +139,7 @@ I punti comprati dai maestri non contano per la soglia dei 300, e il gioco avvis
 ### Guida in gioco e manuale
 
 - **`[guida`** apre una guida in gioco con 11 argomenti per chi inizia. Gli argomenti sono file di testo in `Server/Data/Guida/`, modificabili senza ricompilare.
-- **[Manuale completo](Documentazione/Manuale.html)** (anche in **[PDF stampabile](Documentazione/Manuale.pdf)**, A4, 232 pagine): una sezione «Primi passi» per i principianti, 18 capitoli e circa 300 tabelle, con indice e ricerca, consultabile offline. Le sorgenti Markdown sono in `Documentazione/Manuale/`. Contiene:
+- **[Manuale completo](Documentazione/Manuale.html)** (anche in **[PDF stampabile](Documentazione/Manuale.pdf)**, A4, 233 pagine): una sezione «Primi passi» per i principianti, 18 capitoli e circa 300 tabelle, con indice e ricerca, consultabile offline. Le sorgenti Markdown sono in `Documentazione/Manuale/`. Contiene:
   - primi passi, comandi e meccaniche;
   - le 58 abilità;
   - professioni e classi speciali;

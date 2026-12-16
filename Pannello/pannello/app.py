@@ -393,7 +393,7 @@ async def console_log(request):
 
 
 # ------------------------------------------------------------------------------------------- dati e azioni di gioco
-LETTURE = {"giocatori", "personaggio", "account", "mondo", "luoghi", "oggetti-mappa", "pagine", "impostazioni", "prigione"}
+LETTURE = {"giocatori", "personaggio", "account", "mondo", "luoghi", "oggetti-mappa", "pagine", "impostazioni", "prigione", "contenuto"}
 
 
 @routes.get("/api/admin/gioco/{percorso}")
@@ -454,7 +454,64 @@ async def azione(request):
     return J(r, status=200 if r.get("ok") else 400)
 
 
+@routes.get("/api/admin/storico")
+async def storico(request):
+    q = request.query
+    try:
+        serial = int(q["serial"]) if q.get("serial") else None
+    except ValueError:
+        return J({"ok": False, "errore": "serial non valido"}, status=400)
+    return J({"ok": True, "voci": request.app["stat"].storico(q.get("account") or None, serial)})
+
+
+@routes.post("/api/admin/nota")
+async def nota(request):
+    """Nota di moderazione su un account (ed eventualmente un suo personaggio): resta nello storico."""
+    d = await _json(request)
+    testo = str(d.get("testo", "")).strip()[:2000]
+    account = str(d.get("account", "")).strip()
+    if not testo or not account:
+        return J({"ok": False, "errore": "servono l'account e il testo della nota"}, status=400)
+    if request.app["registro"].trova(account) is None:
+        return J({"ok": False, "errore": "account non trovato"}, status=404)
+    dettagli = {"account": account, "testo": testo}
+    try:
+        if d.get("serial"):
+            dettagli["serial"] = int(d["serial"])
+    except ValueError:
+        pass
+    _registra(request, "nota", dettagli, "ok")
+    return J({"ok": True, "messaggio": "nota aggiunta allo storico"})
+
+
+def _ip_per_account(app) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for a in app["registro"].tutti():
+        for ip in a.ips:
+            out.setdefault(ip, []).append(a.nome)
+    return out
+
+
+@routes.get("/api/admin/ip")
+async def ip_account(request):
+    """Indirizzi usati da un account e gli altri account che li hanno usati; senza account: gli indirizzi
+    condivisi da più account. Dai salvataggi (accounts.xml), quindi anche a server spento."""
+    app = request.app
+    per_ip = _ip_per_account(app)
+    nome = request.query.get("account")
+    if nome:
+        a = app["registro"].trova(nome)
+        if a is None:
+            return J({"ok": False, "errore": "account non trovato"}, status=404)
+        return J({"ok": True, "account": a.nome,
+                  "indirizzi": [{"ip": ip, "altri": sorted(x for x in per_ip.get(ip, []) if x != a.nome)} for ip in a.ips]})
+    condivisi = [{"ip": ip, "account": sorted(l)} for ip, l in per_ip.items() if len(l) > 1]
+    condivisi.sort(key=lambda x: -len(x["account"]))
+    return J({"ok": True, "condivisi": condivisi})
+
+
 @routes.get("/api/admin/account-offline")
+
 async def account_offline(request):
     out = []
     for a in request.app["registro"].tutti():

@@ -32,6 +32,9 @@ class Account:
             self.bloccato = False
         chars = el.find("chars")
         self.personaggi = len(chars) if chars is not None else 0
+        al = el.find("addressList")       # indirizzi da cui ha fatto accesso (il gioco ne tiene gli ultimi)
+        self.ips = [ip.text.strip() for ip in al.findall("ip") if ip.text] if al is not None else []
+
 
     @property
     def grado(self) -> int:

@@ -521,7 +521,22 @@ class Statistiche:
         out["ore_giocate"] = round((r[1] or 0) / 3600, 1)
         return out
 
+    def storico(self, account: str | None, serial: int | None, n: int = 200) -> list[dict]:
+        """Le azioni del pannello su un account o su un personaggio (e le note di moderazione)."""
+        cond, args = [], []
+        if account:
+            cond.append("lower(json_extract(dettagli, '$.account')) = lower(?)"); args.append(account)
+        if serial:
+            cond.append("CAST(json_extract(dettagli, '$.serial') AS INTEGER) = ?"); args.append(int(serial))
+        if not cond:
+            return []
+        righe = self.db.execute(f"SELECT ts,utente,ip,azione,dettagli,esito FROM registro WHERE {' OR '.join(cond)} "
+                                "ORDER BY id DESC LIMIT ?", (*args, n)).fetchall()
+        return [{"ts": t, "utente": u, "ip": i, "azione": a, "dettagli": json.loads(d or "{}"), "esito": e}
+                for t, u, i, a, d, e in righe]
+
     def registro(self, n=200):
+
 
         return [{"ts": t, "utente": u, "ip": ip, "azione": a, "dettagli": json.loads(d or "{}"), "esito": e}
                 for t, u, ip, a, d, e in self.db.execute(

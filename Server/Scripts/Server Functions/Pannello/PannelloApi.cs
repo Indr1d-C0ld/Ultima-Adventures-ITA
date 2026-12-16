@@ -198,6 +198,7 @@ namespace Server.Misc
 				case "azione": return Azione( p );
 				case "arresta": return Arresta();
 				case "cronaca": return Cronaca( p );
+				case "contenuto": return Contenuto( p );
 				case "salvataggi-automatici": return SalvataggiAutomatici( p );
 				default: throw new RichiestaErrata( "percorso sconosciuto: " + percorso );
 			}
@@ -562,7 +563,66 @@ namespace Server.Misc
 			return j.ToString();
 		}
 
+		/// <summary>Contenuto dello zaino o della cassetta in banca di un personaggio, con i contenitori annidati
+		/// (al massimo 600 oggetti). Sola lettura.</summary>
+		private static string Contenuto( NameValueCollection p )
+		{
+			Mobile m = TrovaMobile( p );
+			string dove = p["dove"] ?? "zaino";
+			Container c = dove == "banca" ? (Container)m.BankBox : m.Backpack;
+			Json j = new Json();
+			j.Ogg(); j.K( "ok" ).B( true ); j.K( "nome" ).S( m.Name ); j.K( "dove" ).S( dove );
+			int[] conta = new int[] { 0 };
+			j.K( "oggetti" ).Arr();
+			if ( c != null ) Elenca( j, c, 0, conta );
+			j.FineArr();
+			j.K( "troncato" ).B( conta[0] >= 600 );
+			j.K( "oro_banca" ).N( SafeBalance( m ) );
+			j.Fine();
+			return j.ToString();
+		}
+
+		private static void Elenca( Json j, Container c, int livello, int[] conta )
+		{
+			foreach ( Item it in c.Items )
+			{
+				if ( conta[0] >= 600 ) return;
+				conta[0]++;
+				j.Ogg();
+				j.K( "serial" ).N( it.Serial.Value );
+				j.K( "nome" ).S( NomeLeggibile( it ) );
+				j.K( "tipo" ).S( it.GetType().Name );
+				j.K( "quantita" ).N( it.Amount );
+				j.K( "livello" ).N( livello );
+				j.K( "contenitore" ).B( it is Container );
+				if ( it is Container ) j.K( "dentro" ).N( ( (Container)it ).TotalItems );
+				if ( it is BankCheck ) j.K( "valore" ).N( ( (BankCheck)it ).Worth );
+				j.Fine();
+				if ( it is Container && livello < 6 )
+					Elenca( j, (Container)it, livello + 1, conta );
+			}
+		}
+
+		/// <summary>Il nome dell'oggetto: quello dato nel gioco, altrimenti il tipo con gli spazi ("BankCheck" → "Bank Check").</summary>
+		private static string NomeLeggibile( Item it )
+		{
+			if ( !String.IsNullOrEmpty( it.Name ) )
+			{
+				try { return Localization.Translate( it.Name ) ?? it.Name; } catch { return it.Name; }
+			}
+			string t = it.GetType().Name;
+
+			StringBuilder b = new StringBuilder( t.Length + 4 );
+			for ( int i = 0; i < t.Length; i++ )
+			{
+				if ( i > 0 && char.IsUpper( t[i] ) && !char.IsUpper( t[i - 1] ) ) b.Append( ' ' );
+				b.Append( t[i] );
+			}
+			return b.ToString();
+		}
+
 		private static string Cronaca( NameValueCollection p )
+
 		{
 			int dopo;
 			int.TryParse( p["dopo"] ?? "0", out dopo );

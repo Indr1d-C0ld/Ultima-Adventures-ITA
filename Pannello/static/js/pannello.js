@@ -102,12 +102,12 @@ function dialogo({ titolo, testo = "", campi = [], conferma = "Conferma", perico
         else inp = `<input id="${id}" type="${c.tipo || "text"}" value="${esc(v)}"${c.min != null ? ` min="${c.min}"` : ""}${c.max != null ? ` max="${c.max}"` : ""}${c.passo ? ` step="${c.passo}"` : ""}${c.tipo === "password" ? ' autocomplete="new-password"' : ""}${c.obbligatorio ? " required" : ""}>`;
         return `<label>${esc(c.etichetta)}${inp}${c.aiuto ? `<span class="dim" style="font-size:11.5px">${esc(c.aiuto)}</span>` : ""}</label>`;
       }).join("")}</div>
-      <div class="piede"><button type="button" class="btn" data-x>${esc(annulla)}</button><button class="btn ${pericolo ? "rosso" : "oro"}" type="submit">${esc(conferma)}</button></div></form>`;
+      <div class="piede">${annulla ? `<button type="button" class="btn" data-x>${esc(annulla)}</button>` : ""}<button class="btn ${pericolo ? "rosso" : "oro"}" type="submit">${esc(conferma)}</button></div></form>`;
     const velo = $("#velo"); velo.classList.add("aperto");
     const chiudi = v => { velo.classList.remove("aperto"); document.removeEventListener("keydown", tasto); risolvi(v); };
     const tasto = e => { if (e.key === "Escape") chiudi(null); };
     document.addEventListener("keydown", tasto);
-    $("[data-x]", d).onclick = () => chiudi(null);
+    if ($("[data-x]", d)) $("[data-x]", d).onclick = () => chiudi(null);
     velo.onclick = e => { if (e.target === velo) chiudi(null); };
     $("form", d).onsubmit = e => {
       e.preventDefault();
@@ -169,6 +169,14 @@ $("#esci").onclick = async () => { try { await api("api/logout", { corpo: {} });
 const PAGINE = {};
 const TITOLI = { panoramica: "Panoramica", mappa: "Mappa del mondo", console: "Console del server", giocatori: "Giocatori online", account: "Account", moderazione: "Moderazione", mondo: "Stato del mondo", statistiche: "Statistiche", impostazioni: "Impostazioni di gioco", testi: "Testi e guida", backup: "Backup", registro: "Registro delle azioni" };
 function vai(nome) {
+  // link diretti a un punto della mappa: #mappa/<terra>/<x>/<y>
+  const parti = String(nome || "").split("/"), dove = parti[0] === "mappa" && parti.length >= 4 ? parti.slice(1, 4).map(Number) : null;
+  if (dove && dove.every(n => Number.isFinite(n))) {
+    if (S.pagina !== "mappa") { vai("mappa"); }
+    history.replaceState(null, "", "#" + nome);
+    PAGINE.mappa.mostra(dove[0], dove[1], dove[2]);
+    return;
+  }
   if (!TITOLI[nome]) nome = "panoramica";
   if (S.pagina && PAGINE[S.pagina]?.esci) PAGINE[S.pagina].esci();
   S.pagina = nome;
@@ -394,6 +402,7 @@ async function schedaPersonaggio(serial) {
     <div class="azioni" style="margin-bottom:8px">
       <button class="btn piccolo" data-a="messaggio">✉ Messaggio</button>
       <button class="btn piccolo" data-a="mappa">⌖ Mostra sulla mappa</button>
+      <button class="btn piccolo" data-a="link">🔗 Link alla posizione</button>
       <button class="btn piccolo" data-a="teletrasporta">⇢ Teletrasporta…</button>
       <button class="btn piccolo" data-a="clic-mappa">⇢ Teletrasporta con un clic</button>
       ${mio(p) ? "" : `<button class="btn piccolo" data-a="vai-da">⇢ Vai da lui</button><button class="btn piccolo" data-a="richiama">⇠ Richiamalo da me</button>`}
@@ -410,6 +419,11 @@ async function schedaPersonaggio(serial) {
       <button class="btn piccolo" data-a="${p.congelato ? "scongela" : "congela"}">${p.congelato ? "Scongela" : "Congela"}</button>
       ${p.online ? `<button class="btn piccolo rosso" data-a="espelli">Espelli</button>` : ""}
       ${p.account ? `<button class="btn piccolo" data-a="account">Account ${esc(p.account)} →</button>` : ""}
+    </div>
+    <div class="azioni" style="margin-bottom:16px">
+      <button class="btn piccolo" data-a="zaino">🎒 Zaino</button>
+      <button class="btn piccolo" data-a="banca">🏦 Banca</button>
+      ${p.account ? `<button class="btn piccolo" data-a="nota">📝 Nota di moderazione…</button>` : ""}
     </div>
     <dl class="dl">
       <dt>Account</dt><dd>${esc(p.account || "—")}</dd>
@@ -428,7 +442,9 @@ async function schedaPersonaggio(serial) {
     <hr class="sep"><h4 style="margin:0 0 8px;font:600 15px var(--serif);color:var(--gold2)">Abilità (${abil.length})</h4>
     ${abil.length ? `<table class="t">${abil.map(a => `<tr><td>${esc(a.nome)}</td><td style="width:45%"><div class="barra vig"><i style="width:${pct(a.valore, Math.max(100, a.tetto))}%"></i></div></td><td class="num">${num(a.valore, 1)}</td><td class="dim" style="font-size:11px">${a.blocco === "Up" ? "↑" : a.blocco === "Down" ? "↓" : "■"}</td></tr>`).join("")}</table>` : `<div class="dim">Nessuna abilità allenata</div>`}
     <hr class="sep"><h4 style="margin:0 0 8px;font:600 15px var(--serif);color:var(--gold2)">Equipaggiamento</h4>
-    ${(p.equipaggiamento || []).length ? `<table class="t">${p.equipaggiamento.map(o => `<tr><td>${esc(o.nome)}</td><td class="dim">${esc(o.strato)}</td></tr>`).join("")}</table>` : `<div class="dim">Nulla</div>`}`;
+    ${(p.equipaggiamento || []).length ? `<table class="t">${p.equipaggiamento.map(o => `<tr><td>${esc(o.nome)}</td><td class="dim">${esc(o.strato)}</td></tr>`).join("")}</table>` : `<div class="dim">Nulla</div>`}
+    <hr class="sep"><h4 style="margin:0 0 8px;font:600 15px var(--serif);color:var(--gold2)">Storico di moderazione</h4><div id="cas-storico"><div class="dim">Caricamento…</div></div>`;
+  storicoModerazione($("#cas-storico"), p.account, p.serial);
   $$("[data-a]", $("#cas-corpo")).forEach(b => b.onclick = () => azionePersonaggio(b.dataset.a, p));
 }
 
@@ -441,6 +457,9 @@ async function azionePersonaggio(a, p) {
       return;
     }
     case "mappa": vai("mappa"); PAGINE.mappa.mostra(p.mappa, p.x, p.y, p.serial); return;
+    case "link": copia(linkMappa(p.mappa, p.x, p.y)); return;
+    case "zaino": case "banca": mostraContenuto(p, a); return;
+    case "nota": aggiungiNota(p.account, p.serial, () => storicoModerazione($("#cas-storico"), p.account, p.serial)); return;
     case "clic-mappa": vai("mappa"); PAGINE.mappa.mostra(p.mappa, p.x, p.y, p.serial); avviaTeletrasporto(p); return;
     case "vai-da": { const io = await mioPersonaggio(); if (io) { await teletrasportaA([io], p.mappa, p.x, p.y, p.z, true); } return; }
     case "richiama": { const io = await mioPersonaggio(); if (io) { await teletrasportaA([p], io.mappa, io.x, io.y, io.z, true); ricarica(); } return; }
@@ -516,11 +535,22 @@ async function schedaAccount(nome) {
       ${a.ore_totali != null ? `<dt>Tempo di gioco</dt><dd>${ore(a.ore_totali)}</dd>` : ""}
       ${a.ip ? `<dt>Ultimo IP</dt><dd style="font-family:var(--mono)">${esc(a.ip)}</dd>` : ""}
     </dl>
+    <hr class="sep"><h4 style="margin:0 0 8px;font:600 15px var(--serif);color:var(--gold2)">Indirizzi usati</h4><div id="cas-ip"><div class="dim">Caricamento…</div></div>
+    <hr class="sep"><h4 style="margin:0 0 8px;font:600 15px var(--serif);color:var(--gold2)">Storico di moderazione<span class="spazio"></span><button class="btn piccolo" id="cas-nota">📝 Nota…</button></h4><div id="cas-storico"><div class="dim">Caricamento…</div></div>
     <hr class="sep"><h4 style="margin:0 0 8px;font:600 15px var(--serif);color:var(--gold2)">Personaggi</h4>
     ${a.personaggi ? (a.personaggi.length ? `<table class="t"><tr><th>Nome</th><th>Dove</th><th class="num">Abilità</th><th class="num">Ore</th></tr>${a.personaggi.map(c =>
       `<tr class="cliccabile" data-s="${c.serial}"><td>${esc(c.nome)} ${c.online ? `<span class="tag verde">online</span>` : ""}</td><td class="muted">${esc(nomeMappa(c.mappa))}</td><td class="num">${num(c.abilita_totale, 0)}</td><td class="num">${ore(c.ore_gioco)}</td></tr>`).join("")}</table>`
       : `<div class="dim">Nessun personaggio</div>`) : `<div class="dim">${num(a.n_personaggi)} personaggi (dettagli disponibili con il server acceso)</div>`}`;
   $$("tr[data-s]", $("#cas-corpo")).forEach(tr => tr.onclick = () => schedaPersonaggio(+tr.dataset.s));
+  storicoModerazione($("#cas-storico"), a.nome, null);
+  $("#cas-nota").onclick = () => aggiungiNota(a.nome, null, () => storicoModerazione($("#cas-storico"), a.nome, null));
+  api("api/admin/ip?" + new URLSearchParams({ account: a.nome }), { silenzioso: true }).then(r => {
+    const box = $("#cas-ip"); if (!box || Cassetto.chiave !== "a" + nome) return;
+    box.innerHTML = r.indirizzi.length ? `<table class="t">${r.indirizzi.map(i => `<tr><td style="font-family:var(--mono)">${esc(i.ip)}</td><td>${i.altri.length
+      ? `anche: ${i.altri.map(x => `<a href="#" data-n="${esc(x)}">${esc(x)}</a>`).join(", ")}` : `<span class="dim">solo questo account</span>`}</td></tr>`).join("")}</table>`
+      : `<div class="dim">Nessun indirizzo registrato</div>`;
+    $$("a[data-n]", box).forEach(x => x.onclick = e => { e.preventDefault(); schedaAccount(x.dataset.n); });
+  }).catch(e => { const box = $("#cas-ip"); if (box) box.textContent = e.message; });
   $$("[data-a]", $("#cas-corpo")).forEach(b => b.onclick = async () => {
     const x = { account: a.nome }, ricarica = () => { PAGINE.account.dati = null; schedaAccount(a.nome); PAGINE.account.mostra?.(); };
     switch (b.dataset.a) {
@@ -685,6 +715,7 @@ PAGINE.moderazione = {
       <div class="card"><h3>Sorveglianza</h3><div id="m-sorv"></div></div>
       <div class="card" style="grid-column:1/-1"><h3>Prigione<span class="spazio"></span><button class="btn piccolo" id="m-cella">⌖ Vedi la prigione sulla mappa</button><button class="btn piccolo rosso" id="m-imprigiona">⛓ Metti in prigione…</button></h3><div id="m-prigione"></div></div>
       <div class="card" style="grid-column:1/-1"><h3>Account bloccati</h3><div id="m-bloccati"><div class="vuoto">Caricamento…</div></div></div>
+      <div class="card" style="grid-column:1/-1"><h3>Account dallo stesso indirizzo</h3><div class="dim" style="font-size:12px;margin-bottom:8px">Indirizzi da cui hanno fatto accesso più account (dai salvataggi del gioco). Famiglie e coinquilini sono normali; servono per riconoscere chi aggira un blocco.</div><div id="m-ip"><div class="vuoto">Caricamento…</div></div></div>
     </div>`;
     $("#m-agg").onclick = () => this.pagine();
     $("#m-invia").onclick = async () => {
@@ -693,7 +724,16 @@ PAGINE.moderazione = {
     };
     $("#m-imprigiona").onclick = async () => { const p = await scegliGiocatore("Chi mettere in prigione?"); if (p && await mandaInPrigione([p])) this.prigione(); };
     $("#m-cella").onclick = () => { const c = this.cella; if (c) { vai("mappa"); PAGINE.mappa.mostra(c.mappa, c.x, c.y); } };
-    this.pagine(); this.giocatori(); this.bloccati(); this.prigione();
+    this.pagine(); this.giocatori(); this.bloccati(); this.prigione(); this.ipCondivisi();
+  },
+  async ipCondivisi() {
+    const box = $("#m-ip"); if (!box) return;
+    let r; try { r = await api("api/admin/ip", { silenzioso: true }); } catch (e) { mostraErrore(box, e.message, () => this.ipCondivisi()); return; }
+    const bloccati = new Set((PAGINE.account.elenco || []).filter(a => a.bloccato).map(a => a.nome));
+    box.innerHTML = r.condivisi.length ? `<table class="t"><tr><th>Indirizzo</th><th>Account</th></tr>${r.condivisi.map(c => `<tr><td style="font-family:var(--mono)">${esc(c.ip)}</td>
+      <td>${c.account.map(x => `<a href="#" data-n="${esc(x)}">${esc(x)}</a>${bloccati.has(x) ? ` <span class="tag rosso">bloccato</span>` : ""}`).join(", ")}</td></tr>`).join("")}</table>`
+      : `<div class="vuoto">Nessun indirizzo condiviso fra più account</div>`;
+    $$("a[data-n]", box).forEach(x => x.onclick = e => { e.preventDefault(); schedaAccount(x.dataset.n); });
   },
   cella: null,
   async prigione() {
@@ -882,6 +922,45 @@ function schedaSegnaposto(q) {
     }
   });
 }
+const linkMappa = (id, x, y) => `${location.origin}${location.pathname}#mappa/${id}/${Math.round(x)}/${Math.round(y)}`;
+
+/* Storico di moderazione (azioni del pannello e note) di un account o di un personaggio. */
+async function storicoModerazione(box, account, serial) {
+  if (!box) return;
+  const q = {}; if (account) q.account = account; if (serial) q.serial = serial;
+  let r; try { r = await api("api/admin/storico?" + new URLSearchParams(q), { silenzioso: true }); } catch (e) { mostraErrore(box, e.message, () => storicoModerazione(box, account, serial)); return; }
+  const testo = v => {
+    const d = v.dettagli || {};
+    const parti = [];
+    if (d.testo) parti.push(esc(d.testo));
+    if (d.minuti != null && v.azione === "prigione") parti.push(d.minuti > 0 ? `${num(d.minuti)} minuti` : "senza scadenza");
+    if (d.livello) parti.push(esc(LIVELLI_IT[d.livello] || d.livello));
+    if (d.quantita) parti.push(`${num(d.quantita)} monete`);
+    return parti.join(" · ");
+  };
+  box.innerHTML = r.voci.length ? `<table class="t">${r.voci.map(v => `<tr><td style="white-space:nowrap" class="dim">${data(v.ts)}</td>
+      <td>${v.azione === "nota" ? `<span class="tag oro">nota</span>` : esc(AZIONI_IT[v.azione] || v.azione)}${v.esito !== "ok" ? ` <span class="tag rosso">${esc(v.esito)}</span>` : ""}<div style="font-size:12.5px">${testo(v)}</div></td>
+      <td class="dim" style="font-size:12px">${esc(v.utente || "—")}</td></tr>`).join("")}</table>` : `<div class="dim">Nessuna azione registrata</div>`;
+}
+
+async function aggiungiNota(account, serial, poi) {
+  const v = await dialogo({ titolo: "Nota di moderazione", testo: `Resta nello storico dell'account ${esc(account)}, visibile solo allo staff nel pannello.`,
+    campi: [{ nome: "t", etichetta: "Nota", tipo: "textarea", righe: 4 }], conferma: "Aggiungi" });
+  if (!v || !v.t.trim()) return;
+  try { const r = await api("api/admin/nota", { corpo: { account, serial, testo: v.t.trim() } }); avviso(r.messaggio); poi && poi(); } catch {}
+}
+
+/* Zaino o banca di un personaggio, con i contenitori annidati (sola lettura). */
+async function mostraContenuto(p, dove) {
+  const r = await gioco("contenuto", { serial: p.serial, dove });
+  if (!r.ok) { avviso(r.errore, true); return; }
+  const righe = r.oggetti.map(o => `<tr><td style="padding-left:${8 + o.livello * 18}px">${o.contenitore ? "📦 " : ""}${esc(o.nome)}${o.valore ? ` <span class="dim">(${num(o.valore)} monete)</span>` : ""}</td>
+    <td class="num">${o.quantita > 1 ? num(o.quantita) : ""}</td><td class="dim" style="font-size:11.5px">${o.contenitore ? `${num(o.dentro)} oggetti` : esc(o.tipo)}</td></tr>`).join("");
+  await dialogo({ titolo: `${dove === "banca" ? "Banca" : "Zaino"} di ${p.nome}`,
+    testo: `${num(r.oggetti.length)} oggetti${r.troncato ? " (mostrati i primi 600)" : ""}${dove === "banca" ? ` · saldo ${num(r.oro_banca)} monete` : ""}. Sola lettura.<div class="tab-wrap" style="max-height:55vh;overflow-y:auto;margin-top:10px"><table class="t">${righe || `<tr><td class="dim">Vuoto</td></tr>`}</table></div>`,
+    conferma: "Chiudi", annulla: null });
+}
+
 function copia(testo) {
   (navigator.clipboard?.writeText(testo) || Promise.reject()).then(() => avviso("Copiato: " + testo), () => avviso("Coordinate: " + testo));
 }
@@ -896,7 +975,8 @@ function menuMappa(w, sx, sy) {
     ${voce("uno", "⇢ Teletrasporta qui un giocatore…", !on || !S.giocatori.length)}
     ${voce("tutti", "⇢ Porta qui tutti i giocatori…", !on || !S.giocatori.length)}
     ${voce("zoom", "⌖ Centra e ingrandisci qui")}
-    ${voce("copia", "⧉ Copia le coordinate")}`;
+    ${voce("copia", "⧉ Copia le coordinate")}
+    ${voce("link", "🔗 Copia il link a questo punto")}`;
   m.hidden = false;
   const r = m.getBoundingClientRect();
   m.style.left = Math.min(sx, innerWidth - r.width - 8) + "px"; m.style.top = Math.min(sy, innerHeight - r.height - 8) + "px";
@@ -921,6 +1001,7 @@ function menuMappa(w, sx, sy) {
       }
       case "zoom": Mappa.centra(w.x, w.y, Math.max(Mappa.scala * 2, 2)); break;
       case "copia": copia(`${w.x} ${w.y}`); break;
+      case "link": copia(linkMappa(id, w.x, w.y)); break;
     }
   });
 }
@@ -1375,7 +1456,7 @@ PAGINE.backup = {
 };
 
 // ============================================================================ REGISTRO
-const AZIONI_IT = { accesso: "Accesso al pannello", annuncio: "Annuncio", messaggio: "Messaggio", espelli: "Espulsione", blocca: "Blocco account", sblocca: "Sblocco account", congela: "Congelamento", scongela: "Scongelamento", resuscita: "Resurrezione", cura: "Cura", teletrasporta: "Teletrasporto", livello: "Livello di accesso", password: "Cambio password", "elimina-account": "Eliminazione account", principiante: "Protezione principiante", ispirazione: "Ispirazione", oro: "Oro donato", salva: "Salvataggio", "rispondi-pagina": "Richiesta di aiuto", impostazioni: "Impostazioni", testi: "Testi", backup: "Backup", "ripristino backup": "Ripristino backup", serata: "Serata a tema", "fine-serata": "Fine della serata", bollettino: "Bollettino" };
+const AZIONI_IT = { nota: "Nota di moderazione", accesso: "Accesso al pannello", annuncio: "Annuncio", messaggio: "Messaggio", espelli: "Espulsione", blocca: "Blocco account", sblocca: "Sblocco account", congela: "Congelamento", scongela: "Scongelamento", resuscita: "Resurrezione", cura: "Cura", teletrasporta: "Teletrasporto", livello: "Livello di accesso", password: "Cambio password", "elimina-account": "Eliminazione account", principiante: "Protezione principiante", ispirazione: "Ispirazione", oro: "Oro donato", salva: "Salvataggio", "rispondi-pagina": "Richiesta di aiuto", impostazioni: "Impostazioni", testi: "Testi", backup: "Backup", "ripristino backup": "Ripristino backup", serata: "Serata a tema", "fine-serata": "Fine della serata", bollettino: "Bollettino" };
 PAGINE.registro = {
   filtro: "",
   async entra() {

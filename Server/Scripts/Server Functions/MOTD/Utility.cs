@@ -51,13 +51,26 @@ namespace Joeku.MOTD
 			CheckPaths();
 
 			string path = String.Empty;
+			// bollettino settimanale dell'Equilibrio (Info/Bollettino.txt, scritto dal pannello): in cima alle notizie
+			string bollettino = Path.Combine( MOTD_Main.FilePath, "Bollettino.txt" );
+			DateTime oraBollettino = File.Exists( bollettino ) ? File.GetLastWriteTime( bollettino ) : DateTime.MinValue;
 			for( int i = 0; i < MOTD_Main.Info.Length; i++ )
 			{
 				path = Path.Combine( MOTD_Main.FilePath, String.Format("{0}.txt", MOTD_Main.Info[i].Name) );
-				if( !checkTime || (checkTime && File.GetLastWriteTime( path ) > MOTD_Main.Info[i].LastWriteTime) )
+				DateTime ora = File.GetLastWriteTime( path );
+				bool news = MOTD_Main.Info[i].Name == "News";
+				if ( news && oraBollettino > ora ) ora = oraBollettino;
+				if( !checkTime || (checkTime && ora > MOTD_Main.Info[i].LastWriteTime) )
 				{
-					MOTD_Main.Info[i].Body = ReadFile( path );
-					MOTD_Main.Info[i].LastWriteTime = File.GetLastWriteTime( path );
+					string testa = String.Empty;
+					if ( news && oraBollettino > DateTime.MinValue )
+					{
+						try { testa = ReadFile( bollettino ); } catch { testa = String.Empty; }
+						if ( testa.Length > 0 ) testa += "<BR><BR>";
+					}
+					MOTD_Main.Info[i].Body = testa + ReadFile( path );
+					MOTD_Main.Info[i].LastWriteTime = ora;
+
 				}
 			}
 		}

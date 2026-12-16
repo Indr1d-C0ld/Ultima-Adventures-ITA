@@ -37,7 +37,66 @@ namespace Server.Misc
 			// luogo sicuro = uscita dal gioco immediata (locande, taverne, case, giaciglio)
 			bool safe = pm.Alive && pm.GetLogoutDelay() == TimeSpan.Zero;
 			pm.RestStart = safe ? DateTime.UtcNow : DateTime.MinValue;
+
+			m_Bonus.Remove( pm.Serial.Value );
+			if ( safe && pm.AccessLevel == AccessLevel.Player )
+				RiposoInCompagnia( pm );
 		}
+
+		// ------------------------------------------------------------------ riposo in compagnia
+		// Chi esce dal gioco nello stesso posto sicuro di altri giocatori (presenti, o usciti lì nell'ultima ora)
+		// accumula più ispirazione: +50% con un compagno, +100% con due o più. Account e indirizzi diversi.
+		// Tenuto in memoria: un riavvio del server fa perdere solo il bonus, non il riposo.
+		private class Uscita { public string Account, Ip; public Map Mappa; public Point3D Punto; public DateTime Quando; }
+		private static readonly List<Uscita> m_Uscite = new List<Uscita>();
+		private static readonly Dictionary<int, double> m_Bonus = new Dictionary<int, double>();
+		private const int RaggioCompagnia = 15;
+
+		private static string Ip( Mobile m ) { return m.NetState != null && m.NetState.Address != null ? m.NetState.Address.ToString() : ""; }
+
+		private static void RiposoInCompagnia( PlayerMobile pm )
+		{
+			DateTime ora = DateTime.UtcNow;
+			m_Uscite.RemoveAll( delegate( Uscita u ) { return ora - u.Quando > TimeSpan.FromHours( 2 ); } );
+
+			Map map = pm.Map;
+			string acc = pm.Account != null ? pm.Account.Username : "";
+			string ip = Ip( pm );
+			if ( map == null || map == Map.Internal ) return;
+
+			HashSet<string> compagni = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
+			foreach ( Mobile m in pm.GetMobilesInRange( RaggioCompagnia ) )
+			{
+				PlayerMobile altro = m as PlayerMobile;
+				if ( altro == null || altro == pm || altro.NetState == null || altro.AccessLevel != AccessLevel.Player || !altro.Alive || altro.Account == null )
+					continue;
+				if ( Insensitive.Equals( altro.Account.Username, acc ) || ( ip.Length > 0 && Ip( altro ) == ip ) )
+					continue;
+				if ( altro.GetLogoutDelay() == TimeSpan.Zero )
+					compagni.Add( altro.Account.Username );
+			}
+			foreach ( Uscita u in m_Uscite )
+			{
+				if ( u.Mappa == map && ora - u.Quando <= TimeSpan.FromHours( 1 ) && Utility.InRange( u.Punto, pm.Location, RaggioCompagnia )
+					&& !Insensitive.Equals( u.Account, acc ) && ( ip.Length == 0 || u.Ip != ip ) )
+					compagni.Add( u.Account );
+			}
+
+			Uscita nuova = new Uscita();
+			nuova.Account = acc; nuova.Ip = ip; nuova.Mappa = map; nuova.Punto = pm.Location; nuova.Quando = ora;
+			m_Uscite.Add( nuova );
+
+			if ( compagni.Count > 0 )
+				m_Bonus[pm.Serial.Value] = compagni.Count >= 2 ? 2.0 : 1.5;
+		}
+
+		/// <summary>Il bonus del riposo in compagnia (1 = nessuno), per [ispirazione.</summary>
+		public static double BonusCompagnia( PlayerMobile pm )
+		{
+			double b;
+			return pm != null && m_Bonus.TryGetValue( pm.Serial.Value, out b ) ? b : 1.0;
+		}
+
 
 		private static void OnLogin( LoginEventArgs e )
 		{
@@ -49,8 +108,13 @@ namespace Server.Misc
 			double left = Math.Max( 0.0, pm.InspirationLeft );
 			double earned = 0.0;
 
+			double compagnia = BonusCompagnia( pm );
+			m_Bonus.Remove( pm.Serial.Value );
 			if ( pm.RestStart > DateTime.MinValue && pm.RestStart < DateTime.UtcNow )
-				earned = ( DateTime.UtcNow - pm.RestStart ).TotalMinutes / MyServerSettings.RestMinutesPerInspirationMinute();
+				earned = ( DateTime.UtcNow - pm.RestStart ).TotalMinutes / MyServerSettings.RestMinutesPerInspirationMinute() * compagnia;
+			if ( compagnia > 1.0 && earned >= 1.0 )
+				Timer.DelayCall( TimeSpan.FromSeconds( 12.0 ), new TimerStateCallback( NoticeCompagnia ), pm );
+
 
 			double total = Math.Min( left + earned, MyServerSettings.MaxInspirationMinutes() );
 
@@ -62,7 +126,15 @@ namespace Server.Misc
 				Timer.DelayCall( TimeSpan.FromSeconds( 10.0 ), new TimerStateCallback( LoginNotice ), pm );
 		}
 
+		private static void NoticeCompagnia( object state )
+		{
+			PlayerMobile pm = state as PlayerMobile;
+			if ( pm != null && pm.NetState != null )
+				pm.SendMessage( 0x59, "Hai riposato in compagnia di altri avventurieri: la tua ispirazione è cresciuta più in fretta." );
+		}
+
 		private static void LoginNotice( object state )
+
 		{
 			PlayerMobile pm = state as PlayerMobile;
 

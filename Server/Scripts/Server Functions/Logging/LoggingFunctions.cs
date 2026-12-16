@@ -636,6 +636,7 @@ namespace Server.Misc
 						if ( mob.Title != "" && mob.Title != null ){ Killed = Killed + " " + mob.Title; }
 					string sEvent = m.Name + " " + sTitle + " had slain " + Killed + "#" + sDateString;
 					((PlayerMobile)m).lastdeeds = "killed " + Killed;
+					PannelloCronaca.Boss( m, sKiller );   // cronaca del pannello e del canale Telegram
 					LoggingFunctions.LogEvent( sEvent, "Logging Battles" );
 				//}
 				/*else
@@ -1040,6 +1041,7 @@ namespace Server.Misc
 			{
 				string sEvent = "The gods have created a legendary artifact called " + sArty + "#" + sDateString;
 				((PlayerMobile)m).lastdeeds =  " was granted a legendary artefact called " + sArty;
+				PannelloCronaca.Manufatto( m, sArty );
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
 
@@ -1101,6 +1103,8 @@ namespace Server.Misc
 		// --------------------------------------------------------------------------------------------
 		public static string LogGenericQuest( Mobile m, string sText )
 		{
+			PannelloCronaca.Impresa( m, sText );   // cronaca del pannello e del canale Telegram
+
 			string sDateString = GetPlayerInfo.GetTodaysDate();
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }

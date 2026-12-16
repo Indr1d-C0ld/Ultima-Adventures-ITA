@@ -197,6 +197,7 @@ namespace Server.Misc
 				case "ricarica-impostazioni": PannelloConfig.Ricarica(); return Ok( "impostazioni ricaricate" );
 				case "azione": return Azione( p );
 				case "arresta": return Arresta();
+				case "cronaca": return Cronaca( p );
 				case "salvataggi-automatici": return SalvataggiAutomatici( p );
 				default: throw new RichiestaErrata( "percorso sconosciuto: " + percorso );
 			}
@@ -235,6 +236,14 @@ namespace Server.Misc
 			j.K( "salvando" ).B( World.Saving );
 			j.K( "salvataggi_automatici" ).B( AutoSave.SavesEnabled );
 			j.K( "pagine_aiuto" ).N( PageQueue.List.Count );
+			PannelloSerate.Serata sr = PannelloSerate.Corrente;
+			j.K( "serata" );
+			if ( sr == null ) j.S( null );
+			else
+			{
+				j.Ogg(); j.K( "fine" ).S( sr.Fine.ToString( "o" ) ); j.K( "minuti" ).D( sr.Minuti ); j.K( "oro" ).N( sr.Oro );
+				j.K( "testo" ).S( sr.Testo ); j.K( "autore" ).S( sr.Autore ); j.K( "beneficiari" ).N( sr.Account.Count ); j.Fine();
+			}
 			j.Fine();
 			return j.ToString();
 		}
@@ -553,7 +562,23 @@ namespace Server.Misc
 			return j.ToString();
 		}
 
+		private static string Cronaca( NameValueCollection p )
+		{
+			int dopo;
+			int.TryParse( p["dopo"] ?? "0", out dopo );
+			Json j = new Json();
+			j.Ogg(); j.K( "ok" ).B( true ); j.K( "ultimo" ).N( PannelloCronaca.Ultimo ); j.K( "eventi" ).Arr();
+			foreach ( PannelloCronaca.Evento e in PannelloCronaca.Dopo( dopo ) )
+			{
+				j.Ogg(); j.K( "id" ).N( e.Id ); j.K( "quando" ).S( e.Quando.ToString( "o" ) );
+				j.K( "categoria" ).S( e.Categoria ); j.K( "testo" ).S( e.Testo ); j.Fine();
+			}
+			j.FineArr(); j.Fine();
+			return j.ToString();
+		}
+
 		private static string Impostazioni()
+
 		{
 			Json j = new Json();
 			j.Ogg(); j.K( "ok" ).B( true ); j.K( "valori" ).Ogg();
@@ -814,8 +839,24 @@ namespace Server.Misc
 					if ( !PannelloPrigione.Libera( m, false ) ) throw new RichiestaErrata( m.Name + " non è in prigione" );
 					return Ok( m.Name + " liberato e riportato dov'era" );
 				}
+				case "serata":
+				{
+					double ore, minuti; int oro;
+					if ( !double.TryParse( p["ore"], NumberStyles.Float, CultureInfo.InvariantCulture, out ore ) ) throw new RichiestaErrata( "durata mancante" );
+					if ( !double.TryParse( p["minuti"] ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out minuti ) ) minuti = 0;
+					if ( !int.TryParse( p["oro"] ?? "0", out oro ) ) oro = 0;
+					try { PannelloSerate.Avvia( ore, minuti, oro, testo, p["autore"] ); }
+					catch ( ArgumentException e ) { throw new RichiestaErrata( e.Message ); }
+					return Ok( String.Format( "serata avviata per {0} ore: {1} giocatori in gioco hanno già ricevuto il premio", ore, PannelloSerate.Corrente.Account.Count ) );
+				}
+				case "fine-serata":
+				{
+					if ( !PannelloSerate.Termina() ) throw new RichiestaErrata( "nessuna serata in corso" );
+					return Ok( "serata terminata" );
+				}
 				case "salva":
 				{
+
 					World.WaitForWriteCompletion();
 					World.Save( true, false );     // scrittura completa prima di rispondere (serve al backup coerente)
 					World.WaitForWriteCompletion();

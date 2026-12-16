@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import hashlib
 import json
 import logging
@@ -15,7 +16,8 @@ import time
 from aiohttp import web
 
 from . import auth
-from .core import ApiGioco, Backup, Config, Gioco, Statistiche, backup_coerente, comando_vietato, psutil
+from .core import (ApiGioco, Backup, Config, Gioco, Statistiche, backup_coerente, comando_vietato, psutil,
+                   testo_bollettino)
 
 log = logging.getLogger("pannello")
 COOKIE = "ua_pannello"
@@ -161,7 +163,10 @@ async def stato_locale(request):
                                   if conto and not conto["task"].done() else None)
     backup = app["backup"].elenco()
     notturni = [b for b in backup if b["etichetta"] == "notturno"]
+    out["bollettino"] = leggi_bollettino(app)
+    out["serata"] = st.get("serata")
     out["ultimo_backup"] = backup[0] if backup else None
+
     out["ultimo_backup_notturno"] = notturni[0] if notturni else None
     if request.query.get("nomi") and g.stato == "acceso":
         gg = await app["api"].chiama("giocatori")
@@ -170,7 +175,23 @@ async def stato_locale(request):
     return J(out, headers={"Cache-Control": "no-store"})
 
 
+@routes.get("/api/locale/cronaca")
+async def cronaca_locale(request):
+    """Le imprese dal gioco (boss, manufatti, missioni) per il canale Telegram: solo da 127.0.0.1, come
+    /api/locale/stato. ?dopo=N restituisce gli eventi con numero maggiore di N; il numero riparte da 1 a
+    ogni avvio del gioco ("avvio" cambia)."""
+    if request.remote not in ("127.0.0.1", "::1") or "X-Forwarded-For" in request.headers:
+        raise web.HTTPForbidden()
+    g = request.app["gioco"]
+    if g.stato != "acceso":
+        return J({"ok": False, "errore": "gioco non acceso", "avvio": g.avviato_il})
+    r = await request.app["api"].chiama("cronaca", params={"dopo": request.query.get("dopo", "0")})
+    r["avvio"] = g.avviato_il
+    return J(r, headers={"Cache-Control": "no-store"})
+
+
 # ------------------------------------------------------------------------------------------- accesso
+
 
 @routes.post("/api/login")
 async def login(request):
@@ -569,7 +590,67 @@ async def impostazioni_post(request):
     return J({"ok": True, "cambiati": cambiati, "riavvio": riavvio})
 
 
+# ------------------------------------------------------------------------------------------- bollettino
+def _bollettino_path(app):
+    return os.path.join(app["cfg"].data_dir, "bollettino.json")
+
+
+def leggi_bollettino(app) -> dict | None:
+    try:
+        with open(_bollettino_path(app), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def scrivi_bollettino(app, autore: str = "automatico") -> dict:
+    """Bollettino settimanale dell'Equilibrio: Info/Bollettino.txt (in cima al messaggio del giorno del gioco)
+    e data/bollettino.json (lo legge anche il bot Telegram per il canale)."""
+    st = app.get("ultimo_stato") or {}
+    s = app["stat"].settimana()
+    motd, semplice = testo_bollettino(s, st.get("campione_bene"), st.get("campione_male"))
+    p = os.path.join(app["cfg"]["server_dir"], "Info", "Bollettino.txt")
+    with open(p + ".tmp", "w", encoding="utf-8", newline="\r\n") as f:
+        f.write(motd)
+    os.replace(p + ".tmp", p)
+    b = {"ts": int(time.time()), "testo": semplice, "autore": autore, "settimana": s}
+    tmp = _bollettino_path(app) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(b, f, ensure_ascii=False)
+    os.replace(tmp, _bollettino_path(app))
+    return b
+
+
+def bollettino_dovuto(app, ora: dt.datetime | None = None) -> bool:
+    """Il lunedì dalle 06:00 (ora locale), se l'ultimo bollettino ha più di 6 giorni."""
+    ora = ora or dt.datetime.now()
+    if ora.weekday() != 0 or ora.hour < 6:
+        return False
+    b = leggi_bollettino(app)
+    return not b or time.time() - b.get("ts", 0) > 6 * 86400
+
+
+@routes.get("/api/admin/bollettino")
+async def bollettino_get(request):
+    app = request.app
+    st = app.get("ultimo_stato") or {}
+    s = app["stat"].settimana()
+    _, anteprima = testo_bollettino(s, st.get("campione_bene"), st.get("campione_male"))
+    return J({"ok": True, "ultimo": leggi_bollettino(app), "anteprima": anteprima})
+
+
+@routes.post("/api/admin/bollettino")
+async def bollettino_post(request):
+    try:
+        b = scrivi_bollettino(request.app, request["utente"]["nome"])
+    except OSError as e:
+        return J({"ok": False, "errore": str(e)}, status=500)
+    _registra(request, "bollettino", {}, "ok")
+    return J({"ok": True, "bollettino": b, "messaggio": "bollettino pubblicato nel messaggio del giorno"})
+
+
 # ------------------------------------------------------------------------------------------- testi
+
 def _testi(app) -> dict:
     sd = app["cfg"]["server_dir"]
     return {"news": os.path.join(sd, "Info", "News.txt"), "regole": os.path.join(sd, "Info", "Rules.txt"),
@@ -763,6 +844,9 @@ async def campionatore(app):
                         st.aggiorna_sessioni(gg["giocatori"])
             elif not g.acceso:
                 app["ultimo_stato"] = None
+            if bollettino_dovuto(app):
+                scrivi_bollettino(app)
+                log.info("bollettino settimanale dell'Equilibrio scritto")
         except Exception:
             log.exception("campionatore")
         await asyncio.sleep(app["cfg"]["campionamento_s"] if g.acceso else 5)

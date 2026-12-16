@@ -741,7 +741,13 @@ Quando esci dal gioco in un **luogo sicuro** — una locanda, una taverna, la tu
 
 Al rientro un messaggio ti dice quanti minuti di ispirazione hai; il comando `[ispirazione` lo mostra in qualsiasi momento.
 
-> **Consiglio:** chiudi sempre la sessione in una locanda o a casa: chi gioca poche ore a settimana recupera così gran parte del distacco da chi gioca ogni giorno.
+**Riposo in compagnia.** Se esci dal gioco nello stesso posto sicuro di altri avventurieri (in gioco lì vicino, o usciti lì nell'ultima ora), l'ispirazione cresce più in fretta: **+50%** con un compagno, **+100%** con due o più. Contano giocatori di account e connessioni diversi. Al rientro un messaggio ti dice che hai riposato in compagnia.
+
+**Serate a tema.** Ogni tanto lo staff organizza una serata (della caccia, del Gauntlet, della fortuna, della pesca...): per qualche ora chi è in gioco o entra riceve una volta ispirazione ed eventualmente un assegno d'oro. `[serata` dice se ce n'è una in corso; vengono annunciate in gioco e nel canale Telegram.
+
+**Il bollettino dell'Equilibrio.** Ogni lunedì, in cima al messaggio del giorno (`[motd`), un bollettino racconta come si è mosso l'Equilibrio tra Ordine e Caos nella settimana, chi sono i campioni e quanti avventurieri hanno giocato.
+
+> **Consiglio:** chiudi sempre la sessione in una locanda o a casa, meglio se in compagnia: chi gioca poche ore a settimana recupera così gran parte del distacco da chi gioca ogni giorno.
 
 ### Varietà
 Se negli ultimi **30 minuti** hai usato almeno **4 abilità diverse** (per esempio combattere, curarti con le bende, nasconderti, scuoiare), impari tutte le abilità il **25% più in fretta**. È il modo in cui il gioco premia l'avventura vera rispetto alla ripetizione meccanica della stessa azione.

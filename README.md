@@ -109,11 +109,18 @@ I punti comprati dai maestri non contano per la soglia dei 300, e il gioco avvis
 - **Maestri che capiscono l'italiano.** «addestra» o «insegna» vicino a un mercante elenca le abilità (risponde il più vicino), «addestra magia» dice il prezzo.
 - **Veterani.** I ritratti dei giocatori esperti fuori gioco insegnano fino a 80 punti, e si presentano da soli ai nuovi arrivati.
 
+### Un mondo che si racconta
+
+- **Canale Telegram.** Le imprese degli avventurieri (boss sconfitti, manufatti leggendari, missioni compiute), le serate a tema e il bollettino settimanale finiscono in un canale pubblico, pubblicate dal bot di amministrazione di Balthasar.
+- **Bollettino dell'Equilibrio.** Ogni lunedì il messaggio del giorno si apre con la settimana dell'Equilibrio tra Ordine e Caos, i campioni e le ore di avventura.
+- **Serate a tema** organizzate dallo staff, con ispirazione e oro per chi partecipa (`[serata`).
+
 ### Progressione meno ripetitiva
 
 | Meccanica | Effetto |
 |---|---|
 | **Riposo e ispirazione** | Uscire dal gioco in una locanda, in una taverna o a casa accumula ispirazione: 4 minuti di riposo valgono 1 minuto, fino a 120. Al ritorno la probabilità di migliorare le abilità raddoppia (`[ispirazione`). |
+| **Riposo in compagnia** | Uscire nello stesso posto sicuro di altri avventurieri (presenti, o usciti lì nell'ultima ora) fa crescere l'ispirazione del 50% con un compagno, del 100% con due o più. |
 | **Bonus varietà** | +25% alla velocità di apprendimento con almeno 4 abilità diverse usate negli ultimi 30 minuti. |
 | **Fascia 80–100 ammorbidita** | Un guadagno riuscito conta con probabilità 2/3, 1/2, 1/3 e 1/4 invece di 1/2, 1/3, 1/4 e 1/5. Oltre 100 non cambia nulla. |
 | **Caratteristiche** | Un aumento ogni 10 minuti invece di 15. |
@@ -208,7 +215,8 @@ Una dashboard web per gestire il server senza passare dalla console. Il server d
 | **Account** | Elenco con filtri, livello di accesso, blocco, cambio password, eliminazione. A server spento resta consultabile, letto dal file degli account. |
 | **Stato del mondo e statistiche** | Popolazione per terra, creature più numerose, case, barche, gilde; storico di giocatori, memoria, CPU, cicli al secondo ed equilibrio (da 6 ore a 1 anno), orari di gioco, giocatori più presenti, avvii e crash. |
 | **Impostazioni di gioco** | Le 134 regole di `MyServerSettings` modificabili dal browser, raggruppate e descritte in italiano, applicate senza ricompilare. |
-| **Testi e guida** | Messaggio del giorno, regole, pagine della guida in gioco. |
+| **Testi e guida** | Messaggio del giorno, regole, pagine della guida in gioco; il **bollettino dell'Equilibrio**, scritto da solo ogni lunedì in cima al messaggio del giorno (o pubblicato a mano). |
+| **Serate a tema** | Dalla Panoramica: per alcune ore chi è in gioco o entra riceve una volta ispirazione e un assegno d'oro, con un annuncio a tema (caccia, Gauntlet, fortuna, pesca o libero); si può terminare prima. |
 | **Console, backup, registro** | Console dal vivo con invio di comandi; backup creati, scaricati e ripristinati; registro di ogni azione degli amministratori. |
 
 ### La prigione

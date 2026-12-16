@@ -1,5 +1,5 @@
 Crescere più in fretta
-<B>Riposa bene.</B> Esci dal gioco in una locanda, in una taverna, a casa tua o accanto a un giaciglio da campo: accumuli ispirazione (1 minuto ogni 4 di riposo, fino a 120). Al ritorno, finché dura, migliori le abilità con probabilità doppia. Digita <B>[ispirazione</B> per vedere quanta ne hai.
+<B>Riposa bene.</B> Esci dal gioco in una locanda, in una taverna, a casa tua o accanto a un giaciglio da campo: accumuli ispirazione (1 minuto ogni 4 di riposo, fino a 120). Al ritorno, finché dura, migliori le abilità con probabilità doppia. Digita <B>[ispirazione</B> per vedere quanta ne hai. Se riposi nella stessa locanda di altri avventurieri, l'ispirazione cresce più in fretta (fino al doppio).
 
 <B>Varia.</B> Se negli ultimi 30 minuti hai usato almeno 4 abilità diverse impari il 25% più in fretta: l'avventura vera rende più della ripetizione.
 

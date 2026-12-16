@@ -22,6 +22,7 @@ Questo capitolo elenca tutti i comandi disponibili ai giocatori e le principali 
 | `[percorso` (alias `[tappe`) | Mostra il **percorso del nuovo arrivato**: le tre tappe (banca, maestro, guaritore), quelle già fatte, e la direzione e la distanza del banchiere, del maestro e del guaritore più vicini | `[percorso` |
 | `[guida` | Apre la guida in gioco, con gli argomenti essenziali per chi inizia (alias `[guide`, `[manuale`) | `[guida` |
 | `[ispirazione` | Mostra l'ispirazione accumulata riposando e il bonus di varietà (vedi «Progressione» nel capitolo 4) | `[ispirazione` |
+| `[serata` | Dice se è in corso una **serata a tema** organizzata dallo staff, quanto dura e che premio dà a chi entra (una volta per account) | `[serata` |
 | `[help` | Elenca tutti i comandi che puoi usare | `[help` |
 | `[helpinfo [<comando>\|search <termine>]` | Spiega un comando o cerca tra i comandi | `[helpinfo loot` |
 | `[status` | Scheda dettagliata del personaggio: caratteristiche, livello, Bilancia, **costo della resurrezione** | `[status` |

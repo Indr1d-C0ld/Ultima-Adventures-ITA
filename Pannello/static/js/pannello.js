@@ -245,6 +245,28 @@ async function fermaServer(riavvio) {
   try { const r = await api(riavvio ? "api/admin/riavvia" : "api/admin/ferma", { corpo: { avviso_min: +v.avviso } }); avviso(r.messaggio); aggiornaStato(); } catch {}
 }
 async function salvaMondo() { await azione("salva"); }
+/* Serate a tema: testi pronti che invitano ai sistemi già presenti nel gioco; il premio è ispirazione e/o oro. */
+const TEMI_SERATA = {
+  libera: ["Serata libera", ""],
+  caccia: ["Serata della caccia", "Serata della caccia! Prendete un contratto dei mostri dal mediatore di animali e date la caccia alle creature più pericolose: chi impara stasera, impara più in fretta."],
+  gauntlet: ["Serata del Gauntlet", "Serata del Gauntlet! Sfidate le ondate di nemici del Maestro del Gauntlet, da soli o in gruppo, e mostrate chi è il più forte."],
+  fortuna: ["Serata della fortuna", "Serata della fortuna! Lady Luck aspetta chi vuole tentare la sorte: un assegno in banca per tutti, il resto lo decidono i dadi."],
+  pesca: ["Serata della pesca", "Serata della pesca! Canne in mano: la bacheca delle missioni dei pescatori ha lavoro per tutti, e il mare nasconde relitti e pesci rari."],
+};
+async function serataATema() {
+  const v = await dialogo({
+    titolo: "Serata a tema", testo: "Per le ore scelte, chi è in gioco o entra riceve il premio una volta per account. L'annuncio parte subito e il bot lo pubblica nel canale.",
+    campi: [
+      { nome: "tema", etichetta: "Tema", tipo: "select", valore: "caccia", opzioni: Object.entries(TEMI_SERATA).map(([k, [t]]) => [k, t]) },
+      { nome: "testo", etichetta: "Annuncio (vuoto = quello del tema)", tipo: "textarea", righe: 3 },
+      { nome: "ore", etichetta: "Durata (ore)", tipo: "number", valore: 3, min: 1, max: 12, passo: 1 },
+      { nome: "minuti", etichetta: "Ispirazione a testa (minuti)", tipo: "number", valore: 60, min: 0, max: 240, passo: 5 },
+      { nome: "oro", etichetta: "Oro a testa (assegno in banca)", tipo: "number", valore: 0, min: 0, max: 10000, passo: 50 },
+    ], conferma: "Avvia la serata" });
+  if (!v) return;
+  const testo = v.testo.trim() || TEMI_SERATA[v.tema][1];
+  if (await azione("serata", { ore: +v.ore, minuti: +v.minuti, oro: +v.oro, testo })) aggiornaStato();
+}
 async function annuncioRapido() {
   const v = await dialogo({ titolo: "Annuncio a tutti", testo: "Il messaggio appare a tutti i giocatori connessi.", campi: [
     { nome: "testo", etichetta: "Testo", tipo: "textarea", righe: 3 },
@@ -281,10 +303,13 @@ PAGINE.panoramica = {
           <div class="muted">${acceso ? `Acceso da ${durata(r.avviato_il ? Date.now() / 1000 - r.avviato_il : g?.uptime_s)} · ${num(g?.online)} giocatori online` : r.stato === "avvio" ? "Avvio in corso: compilazione degli script e caricamento del mondo (1-2 minuti)…" : r.stato === "arresto" ? "Arresto in corso: salvataggio del mondo…" : "Il server di gioco è spento: i giocatori non possono collegarsi. Si riaccende con «Avvia il server» o al prossimo avvio del pannello."}</div></div>
         <div class="azioni">
           ${acceso || transit ? "" : `<button class="btn verde" id="b-avvia">▶ Avvia il server</button>`}
-          ${acceso ? `<button class="btn" id="b-salva">Salva il mondo</button><button class="btn" id="b-annuncio">Annuncio</button><button class="btn" id="b-riavvia">↻ Riavvia</button><button class="btn rosso" id="b-ferma">■ Spegni</button>` : ""}
+          ${acceso ? `<button class="btn" id="b-salva">Salva il mondo</button><button class="btn" id="b-annuncio">Annuncio</button><button class="btn" id="b-serata">🎉 Serata a tema</button><button class="btn" id="b-riavvia">↻ Riavvia</button><button class="btn rosso" id="b-ferma">■ Spegni</button>` : ""}
           ${transit ? `<button class="btn" disabled>Attendere…</button>` : ""}
         </div>
       </div>
+      ${g?.serata ? `<div class="riga fra" style="margin-top:12px;padding:10px 12px;border:1px solid var(--gold, #e0a84f);border-radius:8px">
+        <span>🎉 Serata a tema in corso, finisce ${esc(tra(g.serata.fine))}: ${g.serata.minuti ? `${num(g.serata.minuti)} minuti di ispirazione` : ""}${g.serata.minuti && g.serata.oro ? " e " : ""}${g.serata.oro ? `${num(g.serata.oro)} monete` : ""} a chi entra · ${num(g.serata.beneficiari)} account premiati${g.serata.testo ? `<div class="dim" style="font-size:12px">${esc(g.serata.testo)}</div>` : ""}</span>
+        <button class="btn piccolo" id="b-fine-serata">Termina</button></div>` : ""}
       ${r.conto_alla_rovescia ? `<div class="riga fra" style="margin-top:12px;padding:10px 12px;border:1px solid var(--rosso, #c4473c);border-radius:8px">
         <span>${r.conto_alla_rovescia.azione === "riavvio" ? "Riavvio" : "Spegnimento"} programmato ${esc(tra(r.conto_alla_rovescia.alle * 1000))}: i giocatori vengono avvisati ogni minuto.</span>
         <button class="btn piccolo" id="b-annulla-arresto">Annulla</button></div>` : ""}
@@ -335,6 +360,8 @@ PAGINE.panoramica = {
     $("#b-riavvia") && ($("#b-riavvia").onclick = () => fermaServer(true));
     $("#b-salva") && ($("#b-salva").onclick = salvaMondo);
     $("#b-annuncio") && ($("#b-annuncio").onclick = annuncioRapido);
+    $("#b-serata") && ($("#b-serata").onclick = serataATema);
+    $("#b-fine-serata") && ($("#b-fine-serata").onclick = async () => { if (await conferma("Terminare la serata?", "I giocatori vengono avvisati; chi entra da ora non riceve più il premio.", false, "Termina")) { await azione("fine-serata"); aggiornaStato(); } });
     $("#b-annulla-arresto") && ($("#b-annulla-arresto").onclick = async () => { try { const x = await api("api/admin/annulla-arresto", { corpo: {} }); avviso(x.messaggio); aggiornaStato(); } catch {} });
     $("#b-annulla-riavvio") && ($("#b-annulla-riavvio").onclick = async () => { try { const x = await api("api/admin/ferma", { corpo: {} }); avviso(x.messaggio); aggiornaStato(); } catch {} });
 
@@ -1286,6 +1313,9 @@ PAGINE.testi = {
     try { this.dati = await api("api/admin/testi", { silenzioso: true }); } catch (e) { mostraErrore(pg, e.message, () => this.entra(), true); return; }
     const d = this.dati;
     pg.innerHTML = `<div class="griglia g2">
+      <div class="card" style="grid-column:1/-1"><h3>Bollettino dell'Equilibrio<span class="spazio"></span><button class="btn piccolo oro" id="t-boll">Pubblica ora</button></h3>
+        <div class="dim" style="font-size:12px;margin-bottom:6px">Ogni lunedì alle 6 il pannello scrive il bollettino della settimana in cima al messaggio del giorno, e il bot lo pubblica nel canale. <span id="t-boll-ultimo"></span></div>
+        <pre id="t-boll-testo" style="white-space:pre-wrap;margin:0;font-size:13px">Caricamento…</pre></div>
       <div class="card"><h3>Notizie (messaggio all'accesso)<span class="spazio"></span><button class="btn piccolo oro" data-s="news">Salva</button></h3><textarea id="t-news" rows="14" style="width:100%">${esc(d.news)}</textarea></div>
       <div class="card"><h3>Regole del server<span class="spazio"></span><button class="btn piccolo oro" data-s="regole">Salva</button></h3><textarea id="t-regole" rows="14" style="width:100%">${esc(d.regole)}</textarea></div>
       <div class="card" style="grid-column:1/-1"><h3>Guida in gioco ([guida)<span class="spazio"></span>
@@ -1293,6 +1323,13 @@ PAGINE.testi = {
         <button class="btn piccolo" id="t-nuova">Nuova pagina…</button><button class="btn piccolo oro" data-s="guida">Salva</button></h3>
         <textarea id="t-guida" rows="20" style="width:100%;font-family:var(--mono);font-size:13px"></textarea>
         <div class="dim" style="font-size:12px;margin-top:6px">Dopo il salvataggio la guida si aggiorna in gioco con il comando [guida ricarica oppure al riavvio.</div></div></div>`;
+    const bollettino = async () => {
+      let b; try { b = await api("api/admin/bollettino", { silenzioso: true }); } catch (e) { $("#t-boll-testo").textContent = e.message; return; }
+      $("#t-boll-testo").textContent = "Anteprima di questa settimana:\n\n" + b.anteprima;
+      $("#t-boll-ultimo").textContent = b.ultimo ? `Ultimo pubblicato: ${data(b.ultimo.ts)}.` : "Nessun bollettino pubblicato finora.";
+    };
+    bollettino();
+    $("#t-boll").onclick = async () => { try { const r = await api("api/admin/bollettino", { corpo: {} }); avviso(r.messaggio); bollettino(); } catch {} };
     const mostraGuida = () => { const g = d.guida[this.sel]; $("#t-guida").value = g ? g.testo : ""; };
     if (this.sel >= d.guida.length) this.sel = 0;
     $("#t-file").value = this.sel; mostraGuida();
@@ -1338,7 +1375,7 @@ PAGINE.backup = {
 };
 
 // ============================================================================ REGISTRO
-const AZIONI_IT = { accesso: "Accesso al pannello", annuncio: "Annuncio", messaggio: "Messaggio", espelli: "Espulsione", blocca: "Blocco account", sblocca: "Sblocco account", congela: "Congelamento", scongela: "Scongelamento", resuscita: "Resurrezione", cura: "Cura", teletrasporta: "Teletrasporto", livello: "Livello di accesso", password: "Cambio password", "elimina-account": "Eliminazione account", principiante: "Protezione principiante", ispirazione: "Ispirazione", oro: "Oro donato", salva: "Salvataggio", "rispondi-pagina": "Richiesta di aiuto", impostazioni: "Impostazioni", testi: "Testi", backup: "Backup", "ripristino backup": "Ripristino backup" };
+const AZIONI_IT = { accesso: "Accesso al pannello", annuncio: "Annuncio", messaggio: "Messaggio", espelli: "Espulsione", blocca: "Blocco account", sblocca: "Sblocco account", congela: "Congelamento", scongela: "Scongelamento", resuscita: "Resurrezione", cura: "Cura", teletrasporta: "Teletrasporto", livello: "Livello di accesso", password: "Cambio password", "elimina-account": "Eliminazione account", principiante: "Protezione principiante", ispirazione: "Ispirazione", oro: "Oro donato", salva: "Salvataggio", "rispondi-pagina": "Richiesta di aiuto", impostazioni: "Impostazioni", testi: "Testi", backup: "Backup", "ripristino backup": "Ripristino backup", serata: "Serata a tema", "fine-serata": "Fine della serata", bollettino: "Bollettino" };
 PAGINE.registro = {
   filtro: "",
   async entra() {

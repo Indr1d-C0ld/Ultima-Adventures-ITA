@@ -500,7 +500,29 @@ class Statistiche:
             "avvii": [{"inizio": i, "fine": f, "codice": c, "voluto": v} for i, f, c, v in avvii],
         }
 
+    def settimana(self, fine: int | None = None) -> dict:
+        """Numeri degli ultimi 7 giorni per il bollettino: Equilibrio (inizio, fine, minimo, massimo, media),
+        picco di giocatori online, avventurieri distinti e ore giocate."""
+        fine = int(fine or time.time())
+        inizio = fine - 7 * 86400
+        q = self.db.execute
+        eq = q("SELECT ts, equilibrio FROM campioni WHERE ts BETWEEN ? AND ? AND equilibrio IS NOT NULL ORDER BY ts",
+               (inizio, fine)).fetchall()
+        out = {"inizio": inizio, "fine": fine, "campioni": len(eq)}
+        if eq:
+            valori = [v for _, v in eq]
+            out.update({"eq_inizio": valori[0], "eq_fine": valori[-1], "eq_min": min(valori), "eq_max": max(valori),
+                        "eq_media": sum(valori) / len(valori)})
+        r = q("SELECT MAX(online) FROM campioni WHERE ts BETWEEN ? AND ?", (inizio, fine)).fetchone()
+        out["picco_online"] = r[0] or 0
+        r = q("""SELECT COUNT(DISTINCT account), SUM(MIN(COALESCE(fine, ?), ?) - MAX(inizio, ?)) FROM sessioni
+                 WHERE inizio < ? AND COALESCE(fine, ?) > ?""", (fine, fine, inizio, fine, fine, inizio)).fetchone()
+        out["giocatori"] = r[0] or 0
+        out["ore_giocate"] = round((r[1] or 0) / 3600, 1)
+        return out
+
     def registro(self, n=200):
+
         return [{"ts": t, "utente": u, "ip": ip, "azione": a, "dettagli": json.loads(d or "{}"), "esito": e}
                 for t, u, ip, a, d, e in self.db.execute(
                     "SELECT ts,utente,ip,azione,dettagli,esito FROM registro ORDER BY id DESC LIMIT ?", (n,))]
@@ -677,3 +699,56 @@ async def backup_coerente(gioco: Gioco, api: ApiGioco, backup: Backup, etichetta
     finally:
         if sospesi:
             await api.chiama("salvataggi-automatici", post={"attivi": 1})
+
+
+# ---------------------------------------------------------------------------------------- bollettino
+MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre",
+        "ottobre", "novembre", "dicembre"]
+
+
+def _descrivi_equilibrio(v: float) -> str:
+    """Come la Panoramica del pannello: 0 = Ordine pieno, 100000 = Caos pieno."""
+    if v > 90000:
+        return "il Caos domina le terre"
+    if v > 55000:
+        return "il Caos sta vincendo"
+    if v > 45000:
+        return "l'equilibrio regge"
+    if v > 20000:
+        return "l'Ordine sta vincendo"
+    return "l'Ordine regna sulle terre"
+
+
+def testo_bollettino(s: dict, campione_bene: str | None, campione_male: str | None) -> tuple[str, str]:
+    """Il bollettino settimanale: (testo per il messaggio del giorno, formato [*] di News.txt; testo semplice)."""
+    a = dt.datetime.fromtimestamp(s["inizio"])
+    b = dt.datetime.fromtimestamp(s["fine"] - 7 * 3600)   # il lunedì alle 6 chiude la settimana di domenica
+    dal = "dall'" if a.day in (1, 8, 11) else "dal "
+    periodo = (f"{dal}{a.day} al {b.day} {MESI[b.month - 1]}" if a.month == b.month
+               else f"{dal}{a.day} {MESI[a.month - 1]} al {b.day} {MESI[b.month - 1]}")
+
+    righe = []
+    if s.get("campioni"):
+        p = lambda v: f"{v / 1000:.0f}%"
+        inizio, fine = s["eq_inizio"], s["eq_fine"]
+        if fine - inizio > 3000:
+            moto = "si è spostato verso il Caos"
+        elif inizio - fine > 3000:
+            moto = "si è spostato verso l'Ordine"
+        else:
+            moto = "è rimasto quasi fermo"
+        righe.append(f"Questa settimana l'Equilibrio {moto}: da {p(inizio)} a {p(fine)} verso il Caos "
+                     f"(minimo {p(s['eq_min'])}, massimo {p(s['eq_max'])}). Oggi {_descrivi_equilibrio(fine)}.")
+        righe.append("Più il Caos prevale, più i mostri sono forti e l'oro cambia valore; gli avatar "
+                     "dell'Equilibrio spostano la bilancia con le loro imprese.")
+    else:
+        righe.append("Questa settimana il mondo è rimasto spento: l'Equilibrio non si è mosso.")
+    righe.append(f"Campione dell'Ordine: {campione_bene or 'nessuno'}. Campione del Caos: {campione_male or 'nessuno'}.")
+    if s.get("giocatori"):
+        righe.append(f"In gioco: {s['giocatori']} avventurier{'o' if s['giocatori'] == 1 else 'i'}, "
+                     f"{str(s['ore_giocate']).replace('.', ',')} ore di avventura, al massimo {s['picco_online']} insieme.")
+    else:
+        righe.append("Nessun avventuriero in gioco questa settimana: le terre aspettano.")
+    motd = "[*]Bollettino dell'Equilibrio\n" + f"Settimana {periodo}\n" + "\n".join(righe) + "\n"
+    semplice = f"Bollettino dell'Equilibrio, settimana {periodo}\n\n" + "\n".join(righe)
+    return motd, semplice

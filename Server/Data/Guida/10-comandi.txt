@@ -3,6 +3,7 @@ Si scrivono nella barra di chat, iniziando con la parentesi quadra:
 • <B>[guida</B>: questa guida.
 • <B>[principiante</B>: stato della protezione del principiante.
 • <B>[percorso</B>: le tappe del percorso del nuovo arrivato e la strada per banca, maestro e guaritore.
+• <B>[serata</B>: la serata a tema in corso, se c'è.
 • <B>[skill</B>: finestra delle abilità.
 • <B>[corpse</B>: una freccia ti guida verso il tuo cadavere (funziona anche da spirito).
 • <B>[status</B>, <B>[motd</B>: informazioni e notizie del server.

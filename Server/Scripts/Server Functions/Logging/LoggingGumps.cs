@@ -54,7 +54,7 @@ namespace Server.Gumps
 			AddButton(100, 302, 4005, 4005, 6, GumpButtonType.Reply, 0);
 			AddButton(100, 351, 4005, 4005, 4, GumpButtonType.Reply, 0);
 			AddButton(100, 400, 4005, 4005, 5, GumpButtonType.Reply, 0);
-			AddHtml( 177, 22, 518, 31, @"<BODY><BASEFONT Color=#FBFBFB><BIG>FROM THE NEWS OF THE TOWN CRIER</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
+			AddHtml( 177, 22, 518, 31, @"<BODY><BASEFONT Color=#FBFBFB><BIG>DALLE NOTIZIE DEL BANDITORE</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
 
 			string colorMenuA = "#FCFF00"; if ( page == 2 ){ colorMenuA = "#FFA200"; }
 			string colorMenuB = "#FCFF00"; if ( page == 3 ){ colorMenuB = "#FFA200"; }
@@ -64,12 +64,12 @@ namespace Server.Gumps
 			string colorMenuF = "#FCFF00"; if ( page == 7 ){ colorMenuF = "#FFA200"; }
 
 
-			AddHtml( 145, 155, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuA + "><BIG>Deeds in the Realm</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
-			AddHtml( 145, 204, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuB + "><BIG>Exploration in the Realm</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
-			AddHtml( 145, 253, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuC + "><BIG>Victories in Battle</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
-			AddHtml( 145, 302, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuF + "><BIG>Gossip in the Realm</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
-			AddHtml( 145, 351, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuD + "><BIG>Recent Deaths</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
-			AddHtml( 145, 400, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuE + "><BIG>Wanted Murderers</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
+			AddHtml( 145, 155, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuA + "><BIG>Imprese nel reame</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
+			AddHtml( 145, 204, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuB + "><BIG>Esplorazioni nel reame</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
+			AddHtml( 145, 253, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuC + "><BIG>Vittorie in battaglia</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
+			AddHtml( 145, 302, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuF + "><BIG>Pettegolezzi nel reame</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
+			AddHtml( 145, 351, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuD + "><BIG>Morti recenti</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
+			AddHtml( 145, 400, 222, 24, @"<BODY><BASEFONT Color=" + colorMenuE + "><BIG>Assassini ricercati</BIG></BASEFONT></BODY>", (bool)false, (bool)false);
 
 			AddItem(45, 317, 7186);
 			AddItem(41, 277, 5914);
@@ -80,32 +80,32 @@ namespace Server.Gumps
 
 			if ( page == 2 )
 			{
-				string sEvents = "Deeds In The Realm<br><br>" + LoggingFunctions.LogRead( "Logging Quests", from );
+				string sEvents = "Imprese nel reame<br><br>" + LoggingFunctions.LogRead( "Logging Quests", from );
 				AddHtml( 394, 117, 403, 390, @"<BODY><BASEFONT Color=#FCFF00><BIG>" + sEvents + "</BIG></BASEFONT></BODY>", (bool)false, (bool)true);
 			}
 			else if ( page == 3 )
 			{
-				string sEvents = "Exploration In The Realm<br><br>" + LoggingFunctions.LogRead( "Logging Journies", from );
+				string sEvents = "Esplorazioni nel reame<br><br>" + LoggingFunctions.LogRead( "Logging Journies", from );
 				AddHtml( 394, 117, 403, 390, @"<BODY><BASEFONT Color=#FCFF00><BIG>" + sEvents + "</BIG></BASEFONT></BODY>", (bool)false, (bool)true);
 			}
 			else if ( page == 4 )
 			{
-				string sEvents = "Victories In The Realm<br><br>" + LoggingFunctions.LogRead( "Logging Battles", from );
+				string sEvents = "Vittorie nel reame<br><br>" + LoggingFunctions.LogRead( "Logging Battles", from );
 				AddHtml( 394, 117, 403, 390, @"<BODY><BASEFONT Color=#FCFF00><BIG>" + sEvents + "</BIG></BASEFONT></BODY>", (bool)false, (bool)true);
 			}
 			else if ( page == 5 )
 			{
-				string sEvents = "Recent Deaths In The Realm<br><br>" + LoggingFunctions.LogRead( "Logging Deaths", from );
+				string sEvents = "Morti recenti nel reame<br><br>" + LoggingFunctions.LogRead( "Logging Deaths", from );
 				AddHtml( 394, 117, 403, 390, @"<BODY><BASEFONT Color=#FCFF00><BIG>" + sEvents + "</BIG></BASEFONT></BODY>", (bool)false, (bool)true);
 			}
 			else if ( page == 6 )
 			{
-				string sEvents = "Murderers In The Realm<br><br>" + LoggingFunctions.LogRead( "Logging Murderers", from );
+				string sEvents = "Assassini nel reame<br><br>" + LoggingFunctions.LogRead( "Logging Murderers", from );
 				AddHtml( 394, 117, 403, 390, @"<BODY><BASEFONT Color=#FCFF00><BIG>" + sEvents + "</BIG></BASEFONT></BODY>", (bool)false, (bool)true);
 			}
 			else if ( page == 7 )
 			{
-				string sEvents = "Gossip In The Realm<br><br>" + LoggingFunctions.LogRead( "Logging Adventures", from );
+				string sEvents = "Pettegolezzi nel reame<br><br>" + LoggingFunctions.LogRead( "Logging Adventures", from );
 				AddHtml( 394, 117, 403, 390, @"<BODY><BASEFONT Color=#FCFF00><BIG>" + sEvents + "</BIG></BASEFONT></BODY>", (bool)false, (bool)true);
 			}
         }

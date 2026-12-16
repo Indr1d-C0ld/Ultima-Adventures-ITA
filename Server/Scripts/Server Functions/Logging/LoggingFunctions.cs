@@ -179,7 +179,7 @@ namespace Server.Misc
 			}
 			catch(Exception)
 			{
-				sLogEntries = sLogEntries + "Sorry, " + m.Name + ". I am busy at the moment.";
+					sLogEntries = sLogEntries + "Mi dispiace, " + m.Name + ", ora sono occupato.";
 			}
 			finally
 			{
@@ -189,14 +189,14 @@ namespace Server.Misc
 
 			if ( nBlank == 1 )
 			{
-				if ( sLog == "Logging Murderers" ){ sLogEntries = sLogEntries + "I am happy to say " + m.Name + ", that no one is wanted for murder."; }
-				else if ( sLog == "Logging Battles" ){ sLogEntries = sLogEntries + "Sorry, " + m.Name + ". I have no new tales of bravery to tell."; }
-				else if ( sLog == "Logging Adventures" ){ sLogEntries = sLogEntries + "Sorry, " + m.Name + ". I have no new gossip to tell."; }
-				else if ( sLog == "Logging Quests" ){ sLogEntries = sLogEntries + "Sorry, " + m.Name + ". I have no new tales of deeds to tell."; }
-				else if ( sLog == "Logging Deaths" ){ sLogEntries = sLogEntries + "I am happy to say " + m.Name + ", that all of Sosaria's citizens are alive and well."; }
-				else if ( sLog == "Logging Journies" ){ sLogEntries = sLogEntries + "Sorry, " + m.Name + ". I have no new tales of exploration to tell."; }
-				else if ( sLog == "Logging Misc" ){ sLogEntries = sLogEntries + "Sorry, " + m.Name + ". I have nothing for thee, you FodDoodle"; }
-				else { sLogEntries = sLogEntries + "Sorry, " + m.Name + ". I have nothing new to tell of such things."; }
+				if ( sLog == "Logging Murderers" ){ sLogEntries = sLogEntries + "Sono lieto di dirti, " + m.Name + ", che nessuno è ricercato per omicidio."; }
+				else if ( sLog == "Logging Battles" ){ sLogEntries = sLogEntries + "Mi dispiace, " + m.Name + ", non ho nuove storie di coraggio da raccontare."; }
+				else if ( sLog == "Logging Adventures" ){ sLogEntries = sLogEntries + "Mi dispiace, " + m.Name + ", non ho nuovi pettegolezzi da raccontare."; }
+				else if ( sLog == "Logging Quests" ){ sLogEntries = sLogEntries + "Mi dispiace, " + m.Name + ", non ho nuove imprese da raccontare."; }
+				else if ( sLog == "Logging Deaths" ){ sLogEntries = sLogEntries + "Sono lieto di dirti, " + m.Name + ", che tutti gli abitanti di Sosaria sono vivi e in salute."; }
+				else if ( sLog == "Logging Journies" ){ sLogEntries = sLogEntries + "Mi dispiace, " + m.Name + ", non ho nuove storie di esplorazioni da raccontare."; }
+				else if ( sLog == "Logging Misc" ){ sLogEntries = sLogEntries + "Mi dispiace, " + m.Name + ", non ho niente per te, testa di rapa."; }
+				else { sLogEntries = sLogEntries + "Mi dispiace, " + m.Name + ", non ho novità su queste cose."; }
 			}
 
 			sLogEntries = sLogEntries + "</big></basefont>";
@@ -307,25 +307,25 @@ namespace Server.Misc
 			CreateFile( sPath );
 
 			int lineCount = 1;
-			string sGreet = "Hear ye, hear ye!";
+			string sGreet = "Udite, udite!";
 				switch ( Utility.Random( 4 ))
 				{
-					case 0: sGreet = "Hear ye, hear ye!"; break;
-					case 1: sGreet = "Everyone listen!"; break;
-					case 2: sGreet = "All hail and hear my words!"; break;
-					case 3: sGreet = "Your attention please!"; break;
+					case 0: sGreet = "Udite, udite!"; break;
+					case 1: sGreet = "Ascoltate tutti!"; break;
+					case 2: sGreet = "Salute a voi, ascoltate le mie parole!"; break;
+					case 3: sGreet = "Attenzione, prego!"; break;
 				};
 
 			string myShout = "";
-			if ( sLog == "Logging Murderers" ){ myShout = "Justice was served. No murders roam the lands"; }
+			if ( sLog == "Logging Murderers" ){ myShout = "Giustizia è fatta: nessun assassino vaga per le terre"; }
 			else
 			{
 				switch ( Utility.Random( 4 ))
 				{
-					case 0: myShout = "Nothing of interest has occurred in the land"; break;
-					case 1: myShout = "Things have been quiet as of late"; break;
-					case 2: myShout = "The words spoken around bear no news"; break;
-					case 3: myShout = "I have yet to hear word of recent events"; break;
+					case 0: myShout = "Nulla di interessante è accaduto nelle terre"; break;
+					case 1: myShout = "Le cose sono state tranquille, ultimamente"; break;
+					case 2: myShout = "Le voci in giro non portano notizie"; break;
+					case 3: myShout = "Non ho ancora sentito parlare di fatti recenti"; break;
 				};
 			}
 
@@ -425,7 +425,7 @@ namespace Server.Misc
 
 			int lineCount = 1;
 
-			string mySpeaking = "nothing of interest occuring in the land";
+			string mySpeaking = "niente di interessante che accada nelle terre";
 
 			try
 			{
@@ -482,8 +482,8 @@ namespace Server.Misc
 				case 3: sVerb1 = "being spotted in";	sVerb2 = "being spotted by"; 		sVerb3 = "slaying";		break;
 			};
 
-			mySpeaking = mySpeaking;
-			if ( mySpeaking.Contains(" had been ") ){ mySpeaking = mySpeaking.Replace(" had been ", " being "); }
+			mySpeaking = CronacaItaliana.ConChe( mySpeaking );   // "Gambero, ..., che ha sconfitto..."
+if ( mySpeaking.Contains(" had been ") ){ mySpeaking = mySpeaking.Replace(" had been ", " being "); }
 			if ( mySpeaking.Contains(" had slain ") ){ mySpeaking = mySpeaking.Replace(" had slain ", " " + sVerb3 + " "); }
 			if ( mySpeaking.Contains(" had killed ") ){ mySpeaking = mySpeaking.Replace(" had killed ", " accidentally killing "); }
 			if ( mySpeaking.Contains(" made a fatal mistake ") ){ mySpeaking = mySpeaking.Replace(" made a fatal mistake ", " making a fatal mistake "); }
@@ -507,7 +507,7 @@ namespace Server.Misc
 
 			int lineCount = 1;
 
-			string mySpeaking = "Adventurers seem to be all sitting around in taverns";
+			string mySpeaking = "gli avventurieri sembrano starsene tutti seduti nelle taverne";
 
 			try
 			{
@@ -634,7 +634,7 @@ namespace Server.Misc
 				//{
 					string Killed = sKiller;
 						if ( mob.Title != "" && mob.Title != null ){ Killed = Killed + " " + mob.Title; }
-					string sEvent = m.Name + " " + sTitle + " had slain " + Killed + "#" + sDateString;
+					string sEvent = CronacaItaliana.Riga( m, "ha sconfitto " + CronacaItaliana.Cosa( Killed ), sDateString );
 					((PlayerMobile)m).lastdeeds = "killed " + Killed;
 					PannelloCronaca.Boss( m, sKiller );   // cronaca del pannello e del canale Telegram
 					LoggingFunctions.LogEvent( sEvent, "Logging Battles" );
@@ -666,22 +666,22 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			string sTrip = "had triggered";
+			string sTrip = "ha fatto scattare";
 			switch( Utility.Random( 7 ) )
 			{
-				case 0: sTrip = "had triggered";	break;
-				case 1: sTrip = "had set off";	break;
-				case 2: sTrip = "had walked into";	break;
-				case 3: sTrip = "had stumbled into";	break;
-				case 4: sTrip = "had been struck with";	break;
-				case 5: sTrip = "had been affected with";	break;
-				case 6: sTrip = "had ran into";	break;
+				case 0: sTrip = "ha fatto scattare";	break;
+				case 1: sTrip = "ha innescato";	break;
+				case 2: sTrip = "è finit" + CronacaItaliana.O( m ) + " dritt" + CronacaItaliana.O( m ) + " in";	break;
+				case 3: sTrip = "è inciampat" + CronacaItaliana.O( m ) + " in";	break;
+				case 4: sTrip = "è stat" + CronacaItaliana.O( m ) + " colpit" + CronacaItaliana.O( m ) + " da";	break;
+				case 5: sTrip = "ha subito l'effetto di";	break;
+				case 6: sTrip = "è incappat" + CronacaItaliana.O( m ) + " in";	break;
 			}
 
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " " + sTrip + " " + sTrap + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sTrip + " " + CronacaItaliana.Cosa( sTrap ), sDateString );
 				((PlayerMobile)m).lastdeeds =  sTrip + " " + sTrap;
 				LoggingFunctions.LogEvent( sEvent, "Logging Adventures" );
 			//}
@@ -700,7 +700,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " " + sTrap + ", teleporting them far away#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, CronacaItaliana.Frase( m, sTrap ) + " ed è stat" + CronacaItaliana.O( m ) + " trasportat" + CronacaItaliana.O( m ) + " lontano", sDateString );
 				((PlayerMobile)m).lastdeeds =  sTrap + ", teleporting them far away";
 				LoggingFunctions.LogEvent( sEvent, "Logging Adventures" );
 			//}
@@ -718,7 +718,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " spent " + purchase + " gold on Lottery tickets!" + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha speso " + purchase + " monete d'oro in biglietti della lotteria!", sDateString );
 				((PlayerMobile)m).lastdeeds =  " spent " + purchase + " gold on Lottery tickets!";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -738,12 +738,12 @@ namespace Server.Misc
 				string sEvent = "";
 				if (gain)
 				{
-					sEvent = m.Name + " " + sTitle + " earned " + goldearned + " gold on their investments!" + "#" + sDateString;
+					sEvent = CronacaItaliana.Riga( m, "ha guadagnato " + goldearned + " monete d'oro con i suoi investimenti!", sDateString );
 					((PlayerMobile)m).lastdeeds =  " earned " + goldearned + " gold on their investments!";
 				}
 				else
 				{
-					sEvent = m.Name + " " + sTitle + " lost " + goldearned + " gold on their investments!" + "#" + sDateString;
+					sEvent = CronacaItaliana.Riga( m, "ha perso " + goldearned + " monete d'oro con i suoi investimenti!", sDateString );
 					((PlayerMobile)m).lastdeeds =  " lost " + goldearned + " gold on their investments!";
 				}
 					
@@ -762,7 +762,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " won " + win + " gold in the Lottery!"+ "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha vinto " + win + " monete d'oro alla lotteria!", sDateString );
 				((PlayerMobile)m).lastdeeds =  " won " + win + " gold in the Lottery!";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -779,7 +779,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " did not win " + pot + " gold that was up for grabs at the Lottery"+ "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "non ha vinto le " + pot + " monete d'oro in palio alla lotteria", sDateString );
 				((PlayerMobile)m).lastdeeds =  " did not win " + pot + " gold that was up for grabs at the Lottery";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -798,13 +798,13 @@ namespace Server.Misc
 			//{
 				if (stolen)
 				{
-				string sEvent = m.Name + " " + sTitle + " fell in love with the Wench and gave her all their gold!" + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "si è innamorat" + CronacaItaliana.O( m ) + " della cortigiana e le ha dato tutto il suo oro!", sDateString );
 				((PlayerMobile)m).lastdeeds =  " fell in love with the Wench and gave her all their gold!";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 				}
 				else
 				{
-				string sEvent = m.Name + " " + sTitle + " paid " + price + " for the services of a wench."+ "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha pagato " + price + " monete per la compagnia di una cortigiana.", sDateString );
 				((PlayerMobile)m).lastdeeds =  " paid " + price + " for the services of a wench.";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 				}
@@ -823,7 +823,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " sold " + petname + " for " + price + " gold to the animal broker."+ "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha venduto " + CronacaItaliana.Cosa( petname ) + " per " + price + " monete d'oro al mediatore di animali.", sDateString );
 				((PlayerMobile)m).lastdeeds =  " sold " + petname + " for " + price + " gold to the animal broker.";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -840,7 +840,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " bred a " + pet + " with a maximum level of " + level + " !"+ "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha allevato " + CronacaItaliana.Cosa( pet != null ? pet.Name : "" ) + " con un livello massimo di " + level + "!", sDateString );
 				((PlayerMobile)m).lastdeeds =  " bred a " + pet + " with a maximum level of " + level + " !";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -857,7 +857,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " died and rose again as a deadly infected Zombie!! "+ "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "è mort" + CronacaItaliana.O( m ) + " ed è risort" + CronacaItaliana.O( m ) + " come uno zombi infetto e letale!", sDateString );
 				((PlayerMobile)m).lastdeeds =  " died and rose again as a deadly infected Zombie!!";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -874,7 +874,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = m.Name + " " + sTitle + " studied " + skill + " assiduously and raised the skill " + String.Format("{0:0.0}", amount) + " points! "+ "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha studiato " + AddestramentoItaliano.NomeItaliano( skill ) + " con impegno e l'ha migliorata di " + String.Format("{0:0.0}", amount).Replace( '.', ',' ) + " punti!", sDateString );
 				((PlayerMobile)m).lastdeeds =  " studied " + skill + " assiduously and raised the skill " + String.Format("{0:0.0}", amount) + " points!";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -893,7 +893,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			////if (pm.PublicMyRunUO == true)
 			//{
-				string sEvent = "In an unmitigated act of pure bloodlust, " + m.Name + " " + sTitle + " butchered " + name + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha squartato " + CronacaItaliana.Cosa( name ) + " in un atto di pura sete di sangue", sDateString );
 				((PlayerMobile)m).lastdeeds = " butchered " + name + ".  It was messy.";
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			//}
@@ -910,7 +910,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " is now a GrandMaster in  " + skill.Name + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "è diventat" + CronacaItaliana.O( m ) + " gran maestr" + CronacaItaliana.O( m ) + " di " + AddestramentoItaliano.NomeItaliano( skill.SkillName ), sDateString );
 				((PlayerMobile)m).lastdeeds =  " became a grandmaster in " + skill.Name;
 				LoggingFunctions.LogEvent( sEvent, "Logging Misc" );
 			}
@@ -929,7 +929,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " made a fatal mistake from " + sTrap + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha commesso un errore fatale con " + CronacaItaliana.Cosa( sTrap ), sDateString );
 				((PlayerMobile)m).lastdeeds =  " made a fatal mistake from " + sTrap;
 				LoggingFunctions.LogEvent( sEvent, "Logging Journies" );
 			}
@@ -948,46 +948,25 @@ namespace Server.Misc
 				string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 				if ( m.Title != null ){ sTitle = m.Title; }
 
-				string sLoot = "had searched through a";
+				string sLoot = "ha frugato in";
 				switch( Utility.Random( 7 ) )
 				{
-					case 0: sLoot = "had searched through a";	break;
-					case 1: sLoot = "had found a";	break;
-					case 2: sLoot = "had discovered a";	break;
-					case 3: sLoot = "had looked through a";	break;
-					case 4: sLoot = "had stumbled upon a";	break;
-					case 5: sLoot = "had dug through a";	break;
-					case 6: sLoot = "had opened a";	break;
+					case 0: sLoot = "ha frugato in";	break;
+					case 1: sLoot = "ha trovato";	break;
+					case 2: sLoot = "ha scoperto";	break;
+					case 3: sLoot = "ha ispezionato";	break;
+					case 4: sLoot = "si è imbattut" + CronacaItaliana.O( m ) + " in";	break;
+					case 5: sLoot = "ha rovistato in";	break;
+					case 6: sLoot = "ha aperto";	break;
 				}
-				if ( sType == "boat" )
-				{
-					switch( Utility.Random( 5 ) )
-					{
-						case 0: sLoot = "had searched through a";	break;
-						case 1: sLoot = "had found a";	break;
-						case 2: sLoot = "had discovered a";	break;
-						case 3: sLoot = "had looked through a";	break;
-						case 4: sLoot = "had sailed upon a";	break;
-					}
-					if ( sBox.Contains("Abandoned") || sBox.Contains("Adrift") ){ sLoot = sLoot + "n"; }
-				}
-				else if ( sType == "corpse" )
-				{
-					switch( Utility.Random( 5 ) )
-					{
-						case 0: sLoot = "had searched through a";	break;
-						case 1: sLoot = "had found a";	break;
-						case 2: sLoot = "had discovered a";	break;
-						case 3: sLoot = "had looked through a";	break;
-						case 4: sLoot = "had sailed upon a";	break;
-					}
-					if ( sBox.Contains("Abandoned") || sBox.Contains("Adrift") ){ sLoot = sLoot + "n"; }
-				}
+				if ( sType == "boat" && Utility.Random( 5 ) == 4 )
+					sLoot = "ha raggiunto per mare";
+				string sArticolo = ( sBox.Length > 0 && "AEIOUaeiou".IndexOf( sBox[0] ) >= 0 ) ? "an " : "a ";
 
 				PlayerMobile pm = (PlayerMobile)m;
 				//if (pm.PublicMyRunUO == true)
 				{
-					string sEvent = m.Name + " " + sTitle + " " + sLoot + " " + sBox + "#" + sDateString;
+					string sEvent = CronacaItaliana.Riga( m, sLoot + " " + CronacaItaliana.Cosa( sArticolo + sBox ), sDateString );
 					((PlayerMobile)m).lastdeeds =  " " + sLoot + " " + sBox;
 					LoggingFunctions.LogEvent( sEvent, "Logging Adventures" );
 				}
@@ -1010,19 +989,19 @@ namespace Server.Misc
 					string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 					if ( m.Title != null ){ sTitle = m.Title; }
 
-					string verb = "has destroyed";
+					string verb = "ha distrutto";
 					switch( Utility.Random( 4 ) )
 					{
-						case 0: verb = "has defeated";		break;
-						case 1: verb = "has slain";		break;
-						case 2: verb = "has destroyed";	break;
-						case 3: verb = "has vanquished";	break;
+						case 0: verb = "ha sconfitto";		break;
+						case 1: verb = "ha ucciso";		break;
+						case 2: verb = "ha distrutto";	break;
+						case 3: verb = "ha annientato";	break;
 					}
 
 					PlayerMobile pm = (PlayerMobile)m;
 					//if (pm.PublicMyRunUO == true)
 					{
-						string sEvent = m.Name + " " + sTitle + " " + verb + " " + creature + "#" + sDateString;
+						string sEvent = CronacaItaliana.Riga( m, verb + " " + CronacaItaliana.Cosa( creature ), sDateString );
 						((PlayerMobile)m).lastdeeds =  " " + verb + " " + creature;
 						LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 					}
@@ -1039,7 +1018,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = "The gods have created a legendary artifact called " + sArty + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha ricevuto dagli dèi un manufatto leggendario: " + CronacaItaliana.Cosa( sArty ), sDateString );
 				((PlayerMobile)m).lastdeeds =  " was granted a legendary artefact called " + sArty;
 				PannelloCronaca.Manufatto( m, sArty );
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
@@ -1060,7 +1039,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sText + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, CronacaItaliana.Frase( m, sText ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sText;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1075,7 +1054,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = "A Syth constructed a weapon called " + sArty + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha costruito un'arma Sith chiamata " + CronacaItaliana.Cosa( sArty ), sDateString );
 				((PlayerMobile)m).lastdeeds = " constructed a weapon called " + sArty;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1091,7 +1070,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = "A Jedi constructed a weapon called " + sArty + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, "ha costruito un'arma Jedi chiamata " + CronacaItaliana.Cosa( sArty ), sDateString );
 				((PlayerMobile)m).lastdeeds = " constructed a weapon called " + sArty;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1112,7 +1091,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sText + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, CronacaItaliana.Frase( m, sText ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sText;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1126,19 +1105,19 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			string sLoot = "has discovered the";
+			string sLoot = "ha scoperto";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sLoot = "has found the";		break;
-				case 1: sLoot = "has recovered the";	break;
-				case 2: sLoot = "has unearthed the";	break;
-				case 3: sLoot = "has discovered the";	break;
+				case 0: sLoot = "ha trovato";		break;
+				case 1: sLoot = "ha recuperato";	break;
+				case 2: sLoot = "ha dissotterrato";	break;
+				case 3: sLoot = "ha scoperto";	break;
 			}
 
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sLoot + " " + sBox + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sLoot + " " + CronacaItaliana.Cosa( "the " + sBox ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sLoot + " " + sBox;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1152,19 +1131,19 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			string sLoot = "has discovered";
+			string sLoot = "ha scoperto";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sLoot = "has found";		break;
-				case 1: sLoot = "has recovered";	break;
-				case 2: sLoot = "has unearthed";	break;
-				case 3: sLoot = "has discovered";	break;
+				case 0: sLoot = "ha trovato";		break;
+				case 1: sLoot = "ha recuperato";	break;
+				case 2: sLoot = "ha dissotterrato";	break;
+				case 3: sLoot = "ha scoperto";	break;
 			}
 
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sLoot + " " + sBox + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sLoot + " " + CronacaItaliana.Cosa( "the " + sBox ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sLoot + " " + sBox;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1178,28 +1157,28 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			string sLoot = "has found";
+			string sLoot = "ha trovato";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sLoot = "has found";		break;
-				case 1: sLoot = "has recovered";	break;
-				case 2: sLoot = "has unearthed";	break;
-				case 3: sLoot = "has dug up";		break;
+				case 0: sLoot = "ha trovato";		break;
+				case 1: sLoot = "ha recuperato";	break;
+				case 2: sLoot = "ha dissotterrato";	break;
+				case 3: sLoot = "ha disseppellito";	break;
 			}
 
-			string sBone = "the bones";
+			string sBone = "le ossa";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sBone = "the bones";		break;
-				case 1: sBone = "the body";			break;
-				case 2: sBone = "the remains";		break;
-				case 3: sBone = "the corpse";		break;
+				case 0: sBone = "le ossa";		break;
+				case 1: sBone = "il corpo";			break;
+				case 2: sBone = "i resti";		break;
+				case 3: sBone = "il cadavere";		break;
 			}
 
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sLoot + " " + sBone + " of " + sBox + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sLoot + " " + sBone + " di " + CronacaItaliana.Cosa( sBox ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sLoot + " " + sBone + " of " + sBox;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1213,28 +1192,28 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			string sLoot = "has found";
+			string sLoot = "ha trovato";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sLoot = "has found";		break;
-				case 1: sLoot = "has recovered";	break;
-				case 2: sLoot = "has unearthed";	break;
-				case 3: sLoot = "has dug up";		break;
+				case 0: sLoot = "ha trovato";		break;
+				case 1: sLoot = "ha recuperato";	break;
+				case 2: sLoot = "ha dissotterrato";	break;
+				case 3: sLoot = "ha disseppellito";	break;
 			}
 
-			string sChest = "the hidden";
+			string sChest = "nascosto";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sChest = "the hidden";		break;
-				case 1: sChest = "the lost";		break;
-				case 2: sChest = "the missing";		break;
-				case 3: sChest = "the secret";		break;
+				case 0: sChest = "nascosto";		break;
+				case 1: sChest = "perduto";		break;
+				case 2: sChest = "scomparso";		break;
+				case 3: sChest = "segreto";		break;
 			}
 
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sLoot + " " + sChest + " chest of " + sBox + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sLoot + " il forziere " + sChest + " di " + CronacaItaliana.Cosa( sBox ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sLoot + " " + sChest + " chest of " + sBox;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1248,19 +1227,19 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			string sLoot = "has found";
+			string sLoot = "ha trovato";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sLoot = "has found";		break;
-				case 1: sLoot = "has recovered";	break;
-				case 2: sLoot = "has unearthed";	break;
-				case 3: sLoot = "has dug up";		break;
+				case 0: sLoot = "ha trovato";		break;
+				case 1: sLoot = "ha recuperato";	break;
+				case 2: sLoot = "ha dissotterrato";	break;
+				case 3: sLoot = "ha disseppellito";	break;
 			}
 
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sLoot + " " + chest + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sLoot + " " + CronacaItaliana.Cosa( chest ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sLoot + " " + chest;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1274,30 +1253,30 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			string sLoot = "has fished up";
+			string sLoot = "ha ripescato";
 			switch( Utility.Random( 4 ) )
 			{
-				case 0: sLoot = "has surfaced";		break;
-				case 1: sLoot = "has salvaged";		break;
-				case 2: sLoot = "has brought up";	break;
-				case 3: sLoot = "has fished up";	break;
+				case 0: sLoot = "ha riportato a galla";		break;
+				case 1: sLoot = "ha recuperato";		break;
+				case 2: sLoot = "ha tirato su";	break;
+				case 3: sLoot = "ha ripescato";	break;
 			}
 
-			string sChest = "a grand sunken chest";
+			string sChest = "un grandioso forziere sommerso";
 			switch( sLevel )
 			{
-				case 0: sChest = "a meager sunken chest";		break;
-				case 1: sChest = "a simple sunken chest";		break;
-				case 2: sChest = "a good sunken chest";			break;
-				case 3: sChest = "a great sunken chest";		break;
-				case 4: sChest = "an excellent sunken chest";	break;
-				case 5: sChest = "a superb sunken chest";		break;
+				case 0: sChest = "un misero forziere sommerso";		break;
+				case 1: sChest = "un semplice forziere sommerso";		break;
+				case 2: sChest = "un buon forziere sommerso";			break;
+				case 3: sChest = "un grande forziere sommerso";		break;
+				case 4: sChest = "un eccellente forziere sommerso";	break;
+				case 5: sChest = "un superbo forziere sommerso";		break;
 			}
 
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sLoot + " " + sChest + " from " + sShip + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sLoot + " " + sChest + " da " + CronacaItaliana.Cosa( sShip ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sLoot + " " + sChest + " from " + sShip;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1314,46 +1293,36 @@ namespace Server.Misc
 			string sLoot = "";
 			string sWho = "";
 			
-			if ( sBox == "bounty" )
+			if ( sBox == "bounty" || sBox == "sea" )
 			{
-				sWho = "";
+				sWho = sBox == "sea" ? " in alto mare" : "";
 				switch( Utility.Random( 4 ) )
 				{
-					case 0: sLoot = "has fullfilled a bounty on";	break;
-					case 1: sLoot = "has claimed a bounty on";		break;
-					case 2: sLoot = "has served a bounty on";		break;
-					case 3: sLoot = "has completed a bounty on";	break;
-				}
-			}
-			if ( sBox == "sea" )
-			{
-				sWho = " on the high seas";
-				switch( Utility.Random( 4 ) )
-				{
-					case 0: sLoot = "has fullfilled a bounty on";	break;
-					case 1: sLoot = "has claimed a bounty on";		break;
-					case 2: sLoot = "has served a bounty on";		break;
-					case 3: sLoot = "has completed a bounty on";	break;
+					case 0: sLoot = "ha riscosso la taglia su";	break;
+					case 1: sLoot = "ha incassato la taglia su";		break;
+					case 2: sLoot = "ha onorato la taglia su";		break;
+					case 3: sLoot = "ha portato a termine la taglia su";	break;
 				}
 			}
 			if ( sBox == "assassin" )
 			{
-				sWho = " for the guild";
+				sWho = " per la gilda";
 				switch( Utility.Random( 4 ) )
 				{
-					case 0: sLoot = "has assassinated";		break;
-					case 1: sLoot = "has dispatched";		break;
-					case 2: sLoot = "has dealt with";		break;
-					case 3: sLoot = "has eliminated";		break;
+					case 0: sLoot = "ha assassinato";		break;
+					case 1: sLoot = "ha tolto di mezzo";		break;
+					case 2: sLoot = "ha sistemato";		break;
+					case 3: sLoot = "ha eliminato";		break;
 				}
 			}
-			
-			sLoot = sLoot + " " + t.Name + " " + t.Title;
+			if ( sLoot.Length == 0 ) sLoot = "ha eliminato";
+
+			sLoot = sLoot + " " + CronacaItaliana.Cosa( ( t.Name + " " + ( t.Title ?? "" ) ).Trim() );
 
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sLoot + sWho + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, sLoot + sWho, sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sLoot + sWho;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1373,7 +1342,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sText + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, CronacaItaliana.Frase( m, sText ), sDateString );
 				((PlayerMobile)m).lastdeeds = " " + sText;
 				LoggingFunctions.LogEvent( sEvent, "Logging Quests" );
 			}
@@ -1401,7 +1370,7 @@ namespace Server.Misc
 			PlayerMobile pm = (PlayerMobile)m;
 			//if (pm.PublicMyRunUO == true)
 			{
-				string sEvent = m.Name + " " + sTitle + " " + sText + "#" + sDateString;
+				string sEvent = CronacaItaliana.Riga( m, CronacaItaliana.Frase( m, sText ), sDateString );
 				//((PlayerMobile)m).lastdeeds = " " + sText;
 				LoggingFunctions.LogEvent( sEvent, "Logging Adventures" );
 			}
@@ -1441,14 +1410,16 @@ namespace Server.Misc
 				if ( sAccess == "login" )
 				{
 					int onlineCount = GetOnlinePlayerCount(false);
-					sEvent = m.Name + " " + sTitle + " had entered the realm (Online: " + onlineCount + ")#" + sDateString;
-					World.Broadcast(0x35, true, "{0} {1} has entered the realm (Online: {2})", m.Name, sTitle, onlineCount);
+					string testo = "è entrat" + CronacaItaliana.O( m ) + " nel reame (in gioco: " + onlineCount + ")";
+					sEvent = CronacaItaliana.Riga( m, testo, sDateString );
+					World.Broadcast( 0x35, false, "{0} {1}", CronacaItaliana.Soggetto( m ), testo );
 				}
 				else
 				{
 					int onlineCount = GetOnlinePlayerCount(true);
-					sEvent = m.Name + " " + sTitle + " had left the realm (Online: " + onlineCount + ")#" + sDateString;
-					World.Broadcast(0x35, true, "{0} {1} has left the realm (Online: {2})", m.Name, sTitle, onlineCount);
+					string testo = "ha lasciato il reame (in gioco: " + onlineCount + ")";
+					sEvent = CronacaItaliana.Riga( m, testo, sDateString );
+					World.Broadcast( 0x35, false, "{0} {1}", CronacaItaliana.Soggetto( m ), testo );
 				}
 
 
@@ -1507,30 +1478,28 @@ namespace Server.Misc
 					//{
 						if ( ( mob == m ) && ( mob != null ) )
 						{
-							sEvent = m.Name + " " + sTitle + " had killed themselves#" + sDateString;
+							sEvent = CronacaItaliana.Riga( m, "si è tolt" + CronacaItaliana.O( m ) + " la vita", sDateString );
 						}
 						else if ( ( mob != null ) && ( mob is PlayerMobile ) )
 						{
 							if ( mob.AccessLevel > AccessLevel.Player )
 							{
-								sEvent = m.Name + " " + sTitle + " had been killed by an unknown force#" + sDateString;
+								sEvent = CronacaItaliana.Riga( m, "è stat" + CronacaItaliana.O( m ) + " uccis" + CronacaItaliana.O( m ) + " da una forza sconosciuta", sDateString );
 							}
 							else
 							{
-								string kTitle = " the " + GetPlayerInfo.GetSkillTitle( mob );
-								if ( mob.Title != null ){ kTitle = " " + mob.Title; }
-								sEvent = m.Name + " " + sTitle + " had been killed by " + sKiller + kTitle + "#" + sDateString;
+								sEvent = CronacaItaliana.Riga( m, "è stat" + CronacaItaliana.O( m ) + " uccis" + CronacaItaliana.O( m ) + " da " + CronacaItaliana.Soggetto( mob ).TrimEnd( ',' ), sDateString );
 							}
 						}
 						else if ( mob != null )
 						{
 							string kTitle = "";
 							if ( mob.Title != null ){ kTitle = " " + mob.Title; }
-							sEvent = m.Name + " " + sTitle + " had been killed by " + sKiller + kTitle + "#" + sDateString;
+							sEvent = CronacaItaliana.Riga( m, "è stat" + CronacaItaliana.O( m ) + " uccis" + CronacaItaliana.O( m ) + " da " + CronacaItaliana.Cosa( sKiller + kTitle ), sDateString );
 						}
 						else
 						{
-							sEvent = m.Name + " " + sTitle + " had been killed#" + sDateString;
+							sEvent = CronacaItaliana.Riga( m, "è mort" + CronacaItaliana.O( m ), sDateString );
 						}
 					/*}
 					else
@@ -1580,8 +1549,8 @@ namespace Server.Misc
 			string sTitle = "the " + GetPlayerInfo.GetSkillTitle( m );
 			if ( m.Title != null ){ sTitle = m.Title; }
 
-			if ( m.Kills > 1){ sEvent = m.Name + " " + sTitle + " is wanted for the murder of " + m.Kills + " people."; }
-			else if ( m.Kills > 0){ sEvent = m.Name + " " + sTitle + " is wanted for murder."; }
+			if ( m.Kills > 1){ sEvent = CronacaItaliana.Soggetto( m ) + " è ricercat" + CronacaItaliana.O( m ) + " per l'omicidio di " + m.Kills + " persone."; }
+			else if ( m.Kills > 0){ sEvent = CronacaItaliana.Soggetto( m ) + " è ricercat" + CronacaItaliana.O( m ) + " per omicidio."; }
 
 			LoggingFunctions.LogEvent( sEvent, "Logging Murderers" );
 

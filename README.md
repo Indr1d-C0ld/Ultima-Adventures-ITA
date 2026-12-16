@@ -86,6 +86,7 @@
 
 - **Tradotti anche nel client:** i nomi delle abilità nella finestra Abilità (`skills.mul`), le professioni nella creazione del personaggio, l'introduzione, il messaggio del giorno e le regole.
 - **Terminologia uniforme**, con un glossario comune: abilità, incantesimi e reagenti hanno sempre lo stesso nome nel gioco e nel manuale.
+- **La cronaca dei banditori è in italiano.** Imprese, battaglie, morti, scoperte, lotterie e ingressi nel reame si scrivono già in italiano, con il titolo del personaggio («Gambero, gran maestro arciere, ha sconfitto un balrog») e l'accordo al femminile; i banditori la gridano e le chiacchiere di taverna la riprendono («…che ha sconfitto…»).
 
 ### Protezione del principiante
 

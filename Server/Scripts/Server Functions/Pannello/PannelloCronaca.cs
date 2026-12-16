@@ -50,7 +50,7 @@ namespace Server.Misc
 		public static void Boss( Mobile chi, string nomeNemico )
 		{
 			if ( !Pubblico( chi ) ) return;
-			Aggiungi( "boss", String.Format( "⚔️ {0} ha sconfitto {1}.", chi.Name, It( nomeNemico ) ) );
+			Aggiungi( "boss", String.Format( "⚔️ {0} ha sconfitto {1}.", chi.Name, CronacaItaliana.Cosa( nomeNemico ) ) );
 		}
 
 		public static void Manufatto( Mobile chi, string nome )
@@ -63,9 +63,10 @@ namespace Server.Misc
 		public static void Impresa( Mobile chi, string testoInglese )
 		{
 			if ( !Pubblico( chi ) || String.IsNullOrEmpty( testoInglese ) ) return;
-			string it = It( testoInglese );
-			if ( it == testoInglese ) return;   // senza traduzione non si pubblica un testo misto
+			string it = CronacaItaliana.Frase( chi, testoInglese );
+			if ( it == testoInglese.Trim().TrimEnd( '.', '!' ).Trim() ) return;   // senza traduzione non si pubblica un testo misto
 			Aggiungi( "impresa", String.Format( "🏆 {0} {1}.", chi.Name, it.TrimEnd( '.' ) ) );
+
 		}
 	}
 }

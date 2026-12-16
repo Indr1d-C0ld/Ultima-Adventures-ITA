@@ -751,7 +751,9 @@ Sopra 80 punti ogni progresso è più difficile. In questa versione la fascia è
 
 ### Caratteristiche e maestri
 - Ogni caratteristica (Forza, Destrezza, Intelligenza) può aumentare una volta ogni **10 minuti** (prima 15).
-- I **maestri PNG** insegnano a pagamento un'abilità fino a **50 punti** (al massimo metà della loro abilità; prima il limite era 42): di' «addestra» o «insegna» a un PNG del mestiere giusto.
+- I **maestri PNG** insegnano a pagamento un'abilità fino a **50 punti** (al massimo metà della loro abilità; prima il limite era 42): di' «addestra» o «insegna» a un PNG del mestiere giusto, oppure «addestra» e il nome dell'abilità per il prezzo.
+- I **veterani**: quando un giocatore esperto esce dal gioco, a volte resta nel mondo il suo ritratto (un clone). Insegna fino a **80 punti** le abilità che il personaggio ha a 100, e si presenta da solo ai giocatori nuovi che gli passano accanto.
+- I punti comprati dai maestri **non contano** per la soglia dei 300 punti della protezione del principiante.
 
 Tutti questi valori si regolano in `MyServerSettings.cs` (sezione «PROGRESSIONE»).
 

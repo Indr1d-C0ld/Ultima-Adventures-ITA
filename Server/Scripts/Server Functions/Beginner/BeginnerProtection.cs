@@ -39,7 +39,7 @@ namespace Server.Misc
 				if ( pm == null || !IsActive( pm ) )
 					continue;
 
-				int punti = MyServerSettings.BeginnerProtectionSkillPoints() - ( pm.SkillsTotal / 10 );
+				int punti = MyServerSettings.BeginnerProtectionSkillPoints() - ( PuntiValidi( pm ) / 10 );
 				double ore = MyServerSettings.BeginnerProtectionHours() - pm.GameTime.TotalHours;
 				int dati;
 				m_Avvisati.TryGetValue( pm.Serial.Value, out dati );
@@ -58,7 +58,7 @@ namespace Server.Misc
 		private static void Avvisa( PlayerMobile pm, string quanto )
 		{
 			pm.SendMessage( 0x22, "La tua protezione da principiante sta per finire: {0}. Dopo, morte, trappole e viaggi magici comporteranno i rischi normali.", quanto );
-			pm.SendMessage( 0x59, "Digita [principiante per i dettagli. I punti comprati dai maestri contano anche loro." );
+			pm.SendMessage( 0x59, "Digita [principiante per i dettagli. I punti comprati dai maestri non contano per questa soglia." );
 		}
 
 
@@ -91,10 +91,17 @@ namespace Server.Misc
 			if ( pm.GameTime.TotalHours >= MyServerSettings.BeginnerProtectionHours() )
 				return true;
 
-			if ( pm.SkillsTotal >= MyServerSettings.BeginnerProtectionSkillPoints() * 10 )
+			if ( PuntiValidi( pm ) >= MyServerSettings.BeginnerProtectionSkillPoints() * 10 )
 				return true;
 
 			return false;
+		}
+
+		/// <summary>Punti abilità (in decimi) che contano per la soglia: quelli comprati dai maestri non contano,
+		/// altrimenti comprando tre abilità la protezione finiva nelle prime ore.</summary>
+		public static int PuntiValidi( PlayerMobile pm )
+		{
+			return Math.Max( 0, pm.SkillsTotal - pm.PuntiComprati );
 		}
 
 		private static void NotifyExpired( object state )
@@ -155,7 +162,8 @@ namespace Server.Misc
 		{
 			double hours = MyServerSettings.BeginnerProtectionHours() - pm.GameTime.TotalHours;
 			if ( hours < 0 ) hours = 0;
-			int points = MyServerSettings.BeginnerProtectionSkillPoints() - ( pm.SkillsTotal / 10 );
+			int points = MyServerSettings.BeginnerProtectionSkillPoints() - ( PuntiValidi( pm ) / 10 );
+
 			if ( points < 0 ) points = 0;
 
 			int h = (int)hours;
@@ -204,7 +212,8 @@ namespace Server.Misc
 					+ "• i viaggi magici (Richiamo, Portale) non ti portano maledizioni;<BR>"
 					+ "• fame e sete calano più lentamente.<BR><BR>"
 					+ "La protezione termina da sola dopo " + MyServerSettings.BeginnerProtectionHours() + " ore di gioco o al raggiungimento di "
-					+ MyServerSettings.BeginnerProtectionSkillPoints() + " punti abilità totali.<BR>"
+					+ MyServerSettings.BeginnerProtectionSkillPoints() + " punti abilità totali (quelli comprati dai maestri non contano).<BR>"
+
 					+ "<BASEFONT COLOR=#88FF88>Ora: " + BeginnerProtection.RemainingText( pm ) + ".</BASEFONT><BR><BR>"
 					+ "<BASEFONT COLOR=#FFFFFF>Se ti senti pronto, puoi rinunciarvi subito. <BASEFONT COLOR=#FF8888>La scelta è definitiva.</BASEFONT>";
 			}

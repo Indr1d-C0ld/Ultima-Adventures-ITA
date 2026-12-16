@@ -24,6 +24,17 @@ mkdir -p "$ST/dati"
 for f in "Data/Localization/it/convo-keys.txt"; do
   mkdir -p "$ST/dati/$(dirname "$f")"; cp -a "$f" "$ST/dati/$f"
 done
+# la guida in gioco si modifica anche dal pannello: l'installatore la aggiorna solo se il file sul server è
+# una versione già pubblicata nel repository (elenco delle impronte di tutte le versioni passate)
+mkdir -p "$ST/dati/Data/Guida"
+: > "$ST/dati/guida-versioni.md5"
+for f in Data/Guida/*.txt; do
+  cp -a "$f" "$ST/dati/$f"
+  git -C "$REPO" log --format=%H -- "Server/$f" | while read -r c; do
+    git -C "$REPO" show "$c:Server/$f" 2>/dev/null | md5sum | sed "s|-\$|$f|" >> "$ST/dati/guida-versioni.md5"
+  done
+done
+
 mkdir -p "$OUT"
 tar -czf "$OUT/pannello.tar.gz" -C "$ST" Pannello mappe script dati
 

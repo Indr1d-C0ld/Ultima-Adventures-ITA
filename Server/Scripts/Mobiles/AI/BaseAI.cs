@@ -537,6 +537,8 @@ namespace Server.Mobiles
 
 							if( !foundSomething )
 								m_Mobile.Say( 501505 ); // Alas, I cannot teach thee anything.
+							else
+								PercorsoGuidato.Segna( e.Mobile, PercorsoGuidato.Maestro );   // tappa del percorso del nuovo arrivato
 						}
 					}
 				}

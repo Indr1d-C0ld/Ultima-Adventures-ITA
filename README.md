@@ -101,7 +101,13 @@ Per le prime **20 ore di gioco** o fino a **300 punti abilità** (alla prima sog
 | Fame e sete a velocità normale | Velocità dimezzata |
 | Resurrezione immediata ogni 60 minuti | Ogni 10 minuti |
 
-Il comando `[principiante` mostra quanto manca alla fine della protezione e permette di rinunciarvi.
+I punti comprati dai maestri non contano per la soglia dei 300, e il gioco avvisa quando la fine si avvicina (mancano 50 e 10 punti, 2 ore e mezz'ora). Il comando `[principiante` mostra quanto manca e permette di rinunciarvi.
+
+### La prima ora
+
+- **Percorso del nuovo arrivato.** Arrivati a Britain dopo l'introduzione, tre tappe insegnano l'essenziale: aprire la cassetta in **banca**, chiedere a un **maestro** che cosa insegna, passare da un **guaritore**. Ogni tappa vale 50 monete d'oro; finite tutte, 300 monete e 30 minuti di ispirazione. `[percorso` mostra le tappe e la direzione dei più vicini.
+- **Maestri che capiscono l'italiano.** «addestra» o «insegna» vicino a un mercante elenca le abilità (risponde il più vicino), «addestra magia» dice il prezzo.
+- **Veterani.** I ritratti dei giocatori esperti fuori gioco insegnano fino a 80 punti, e si presentano da soli ai nuovi arrivati.
 
 ### Progressione meno ripetitiva
 
@@ -207,12 +213,12 @@ Una dashboard web per gestire il server senza passare dalla console. Il server d
 
 ### La prigione
 
-Un personaggio messo in prigione dal pannello finisce nella cella dello staff, di base **Peter's Prison**, un edificio isolato su Serpent Island:
+La prigione vale per l'**account**: il personaggio indicato finisce nella cella dello staff, e con lui ogni altro personaggio dell'account che entra in gioco. Di base la cella è una copia isolata del carcere di Peter su Serpent Island, irraggiungibile a piedi (il carcere di Peter vero è la stanza dell'introduzione dei personaggi nuovi, e lì i detenuti non devono stare):
 
-- nella prigione non si lanciano incantesimi, non si combatte e il menu «sono bloccato» non porta fuori;
-- la pena può durare da 15 minuti a una settimana, oppure fino alla liberazione; il motivo lo legge il giocatore;
-- alla scadenza il personaggio torna da solo dov'era; chi esce prima viene riportato in cella;
-- l'elenco dei detenuti sopravvive ai riavvii (`Saves/Pannello/prigione.txt`). Cella e area si cambiano in **Impostazioni → Moderazione e prigione**.
+- la regione è del tipo `Jail` che il gioco già conosce: niente incantesimi, combattimento, menu «sono bloccato», viaggi magici, Bracciale del Vincolo, Sacchetto dell'Invio, cancellazione dei personaggi; nessuno ci arriva con la magia o a piedi;
+- la pena può durare da 15 minuti a una settimana, oppure fino alla liberazione, e **scorre solo mentre l'account è in gioco**; il motivo lo legge il giocatore;
+- alla scadenza ogni personaggio torna da solo dov'era; chi esce in qualunque modo viene riportato subito in cella;
+- il registro dei detenuti si riscrive a ogni salvataggio del mondo, con una copia di riserva (`Saves/Pannello/prigione.txt` e `.bak`). Cella e area si cambiano in **Impostazioni → Moderazione e prigione** (hanno effetto al riavvio).
 
 ### Come funziona
 

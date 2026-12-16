@@ -19,6 +19,7 @@ Questo capitolo elenca tutti i comandi disponibili ai giocatori e le principali 
 | Comando | Cosa fa | Esempio |
 |---|---|---|
 | `[principiante` (alias `[novizio`, `[beginner`) | Mostra lo stato della **protezione del principiante**: ore e punti abilità mancanti. Permette di rinunciarvi, con una conferma; la scelta è definitiva. Vedi il [capitolo 2](02-primi-passi.md#protezione-del-principiante) | `[principiante` |
+| `[percorso` (alias `[tappe`) | Mostra il **percorso del nuovo arrivato**: le tre tappe (banca, maestro, guaritore), quelle già fatte, e la direzione e la distanza del banchiere, del maestro e del guaritore più vicini | `[percorso` |
 | `[guida` | Apre la guida in gioco, con gli argomenti essenziali per chi inizia (alias `[guide`, `[manuale`) | `[guida` |
 | `[ispirazione` | Mostra l'ispirazione accumulata riposando e il bonus di varietà (vedi «Progressione» nel capitolo 4) | `[ispirazione` |
 | `[help` | Elenca tutti i comandi che puoi usare | `[help` |

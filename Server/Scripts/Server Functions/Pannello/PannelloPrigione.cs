@@ -13,7 +13,8 @@ using Server.Spells;
 namespace Server.Misc
 {
 	/// <summary>
-	/// Prigione dello staff, gestita dal pannello di amministrazione.
+	/// Prigione dello staff, gestita dal pannello di amministrazione (di base su Serpent Island, in una copia isolata
+	/// del carcere di Peter lontana da quella dove si svolge l'introduzione).
 	/// - La pena vale per l'ACCOUNT: ogni personaggio dell'account che entra in gioco finisce in cella
 	///   (prima bastava usare un altro personaggio).
 	/// - La durata scorre solo mentre l'account è in gioco (prima bastava aspettare disconnessi).
@@ -73,7 +74,7 @@ namespace Server.Misc
 		{
 			get
 			{
-				Point3D c = new Point3D( PannelloConfig.Int( "PrigioneX", 1960 ), PannelloConfig.Int( "PrigioneY", 1326 ), 0 );
+				Point3D c = new Point3D( PannelloConfig.Int( "PrigioneX", 2296 ), PannelloConfig.Int( "PrigioneY", 1333 ), 0 );
 				if ( m_Regione != null && !m_Regione.Contains( c ) && m_Regione.Area.Length > 0 )
 				{
 					Rectangle3D r = m_Regione.Area[0];
@@ -91,8 +92,10 @@ namespace Server.Misc
 		{
 			m_Mappa = null;
 			m_Mappa = Mappa;
-			int x = PannelloConfig.Int( "PrigioneAreaX", 1946 ), y = PannelloConfig.Int( "PrigioneAreaY", 1310 );
-			int w = PannelloConfig.Int( "PrigioneAreaLarghezza", 27 ), h = PannelloConfig.Int( "PrigioneAreaAltezza", 25 );
+			// di base: una copia isolata e inutilizzata del carcere di Peter, a est (2285,1321 24x22). Il carcere di Peter
+			// (1946,1310) è la stanza dell'introduzione dei personaggi nuovi: i detenuti non devono stare lì.
+			int x = PannelloConfig.Int( "PrigioneAreaX", 2285 ), y = PannelloConfig.Int( "PrigioneAreaY", 1321 );
+			int w = PannelloConfig.Int( "PrigioneAreaLarghezza", 24 ), h = PannelloConfig.Int( "PrigioneAreaAltezza", 22 );
 			m_Regione = new RegionePrigione( m_Mappa, new Rectangle2D( x, y, w, h ) );
 			m_Regione.Register();
 

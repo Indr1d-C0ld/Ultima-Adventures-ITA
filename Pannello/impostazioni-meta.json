@@ -952,7 +952,7 @@
  {
   "nome": "PrigioneX",
   "tipo": "int",
-  "predefinito": 1960,
+  "predefinito": 2296,
   "descrizione": "Jail cell X",
   "min": 0,
   "max": 7167,
@@ -961,7 +961,7 @@
  {
   "nome": "PrigioneY",
   "tipo": "int",
-  "predefinito": 1326,
+  "predefinito": 1333,
   "descrizione": "Jail cell Y",
   "min": 0,
   "max": 4095,
@@ -970,7 +970,7 @@
  {
   "nome": "PrigioneAreaX",
   "tipo": "int",
-  "predefinito": 1946,
+  "predefinito": 2285,
   "descrizione": "Jail area left",
   "min": 0,
   "max": 7167,
@@ -979,7 +979,7 @@
  {
   "nome": "PrigioneAreaY",
   "tipo": "int",
-  "predefinito": 1310,
+  "predefinito": 1321,
   "descrizione": "Jail area top",
   "min": 0,
   "max": 4095,
@@ -988,7 +988,7 @@
  {
   "nome": "PrigioneAreaLarghezza",
   "tipo": "int",
-  "predefinito": 27,
+  "predefinito": 24,
   "descrizione": "Jail area width",
   "min": 1,
   "max": 500,
@@ -997,7 +997,7 @@
  {
   "nome": "PrigioneAreaAltezza",
   "tipo": "int",
-  "predefinito": 25,
+  "predefinito": 22,
   "descrizione": "Jail area height",
   "min": 1,
   "max": 500,

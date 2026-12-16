@@ -207,6 +207,32 @@ namespace Felladrin.Automations
 
             public override bool CanTeach { get { return Config.CanTeach; } }
 
+            // Veterani come maestri: chi è all'inizio scopre che il clone di un personaggio esperto insegna fino a 80
+            // le abilità che ha a 100 (i maestri PNG arrivano a 50). Un avviso per giocatore ogni 30 minuti.
+            private static readonly Dictionary<int, DateTime> m_Avvisati = new Dictionary<int, DateTime>();
+
+            public override void OnMovement(Mobile m, Point3D oldLocation)
+            {
+                base.OnMovement(m, oldLocation);
+                PlayerMobile pm = m as PlayerMobile;
+                if (!Config.CanTeach || pm == null || pm.AccessLevel != AccessLevel.Player || pm.NetState == null || !pm.Alive
+                    || pm.GameTime.TotalHours > 40 || !InRange(pm, 3) || InRange(oldLocation, 3) || !InLOS(pm))
+                    return;
+                DateTime ultimo;
+                if (m_Avvisati.TryGetValue(pm.Serial.Value, out ultimo) && DateTime.UtcNow - ultimo < TimeSpan.FromMinutes(30))
+                    return;
+                List<string> abilita = new List<string>();
+                for (int i = 0; i < Skills.Length && abilita.Count < 4; ++i)
+                    if (Skills[i] != null && ValoreInsegnabile(Skills[i].SkillName, pm) > pm.Skills[i].Base)
+                        abilita.Add(AddestramentoItaliano.NomeItaliano(Skills[i].SkillName));
+                if (abilita.Count == 0)
+                    return;
+                m_Avvisati[pm.Serial.Value] = DateTime.UtcNow;
+                PrivateOverheadMessage(Server.Network.MessageType.Regular, 0x59, false, "Sono un avventuriero veterano: posso insegnarti fino a 80 punti. Di' «addestra».", pm.NetState);
+                pm.SendMessage(0x59, "{0} è il ritratto di un veterano di queste terre: insegna fino a 80 punti, contro i 50 dei maestri PNG ({1}). Di' «addestra» vicino a lui.", Name, String.Join(", ", abilita.ToArray()));
+            }
+
+
             public CharacterClone(Serial serial) : base(serial) { }
 
             public override void Serialize(GenericWriter writer)

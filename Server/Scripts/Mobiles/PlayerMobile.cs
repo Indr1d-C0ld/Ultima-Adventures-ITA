@@ -134,6 +134,16 @@ namespace Server.Mobiles
 		[CommandProperty( AccessLevel.GameMaster )]
 		public int BeginnerState { get { return m_BeginnerState; } set { m_BeginnerState = value; } }
 
+		// Punti abilità (in decimi) comprati dai maestri: non contano per la soglia della protezione del principiante
+		private int m_PuntiComprati;
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int PuntiComprati { get { return m_PuntiComprati; } set { m_PuntiComprati = Math.Max( 0, value ); } }
+
+		// Percorso guidato dopo l'introduzione (vedi Server Functions/Beginner/PercorsoGuidato.cs): tappe fatte, a bit
+		private int m_PercorsoGuidato;
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int PercorsoGuidato { get { return m_PercorsoGuidato; } set { m_PercorsoGuidato = value; } }
+
 		// Progressione: riposo e ispirazione (vedi Server Functions/Beginner/Progression.cs)
 		private DateTime m_RestStart = DateTime.MinValue;   // inizio del riposo (logout in luogo sicuro)
 		private DateTime m_InspirationUntil = DateTime.MinValue; // fine dell'ispirazione attiva
@@ -5787,7 +5797,9 @@ A little mouse catches sight of you and flees into a small hole in the ground.*/
 
 			base.Serialize( writer );
 
-                        writer.Write( (int) 69 );
+                        writer.Write( (int) 70 );
+			writer.Write( (int)m_PuntiComprati );
+			writer.Write( (int)m_PercorsoGuidato );
 			writer.Write( m_RestStart );
 			writer.Write( (double)( NetState != null ? InspirationMinutes : m_InspirationLeft ) );
 			writer.Write( (int)m_BeginnerState );
@@ -5993,11 +6005,19 @@ A little mouse catches sight of you and flees into a small hole in the ground.*/
 			m_LastLoginSkillGainSummary = "None";
 			m_LastLoginSkillGains = new Dictionary<SkillName, double>();
 			m_NextFrankenFighterSummonAllowed = DateTime.MinValue;
+			if ( version < 70 )
+				m_PercorsoGuidato = 0x100;   // personaggi di prima del percorso guidato: non lo ricevono
 
                         switch ( version )
+
                         {
+	                               case 70:
+	                                        m_PuntiComprati = reader.ReadInt();
+	                                        m_PercorsoGuidato = reader.ReadInt();
+	                                        goto case 69;
 	                               case 69:
 	                                        m_RestStart = reader.ReadDateTime();
+
 	                                        m_InspirationLeft = reader.ReadDouble();
 	                                        goto case 68;
 	                               case 68:

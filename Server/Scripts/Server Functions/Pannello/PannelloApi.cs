@@ -279,6 +279,9 @@ namespace Server.Misc
 				j.K( "ore_gioco" ).D( pm.GameTime.TotalHours );
 				j.K( "principiante" ).B( BeginnerProtection.IsActive( pm ) );
 				j.K( "principiante_stato" ).N( pm.BeginnerState );
+				j.K( "punti_comprati" ).D( pm.PuntiComprati / 10.0 );
+				j.K( "percorso_guidato" ).N( pm.PercorsoGuidato );
+
 				j.K( "ispirazione_min" ).D( pm.InspirationMinutes );
 				j.K( "avatar" ).B( pm.Avatar );
 				j.K( "anima_legata" ).B( pm.SoulBound );

@@ -14,7 +14,7 @@ Ultima Adventures è un mondo grande, libero e a volte spietato: non ci sono liv
 2. **Curarsi è più importante che colpire.** Bende, pozioni o magia: prima di uscire dalla città assicurati di avere sempre un modo per curarti e uno per guarire dal veleno.
 3. **Tre abilità alla volta.** Concentrarsi su poche abilità le fa crescere in fretta. Le altre verranno dopo.
 4. **Varia e riposa.** Usare abilità diverse fa imparare più in fretta, e chi esce dal gioco in una locanda o a casa accumula **ispirazione** per la sessione successiva.
-5. **Sfrutta la protezione del principiante.** Per le prime 20 ore di gioco (o fino a 300 punti abilità) morire non ti costa oggetti né abilità: è il momento giusto per esplorare e sperimentare.
+5. **Sfrutta la protezione del principiante.** Per le prime 20 ore di gioco (o fino a 300 punti abilità, senza contare quelli comprati dai maestri) morire non ti costa oggetti né abilità: è il momento giusto per esplorare e sperimentare.
 
 ---
 
@@ -26,9 +26,10 @@ Ultima Adventures è un mondo grande, libero e a volte spietato: non ci sono liv
 |:---:|---|---|
 | ☐ | Completa l'introduzione nella cella. Rispondi con i pulsanti o a voce (sì / no / ripeti / salta). Al primo personaggio conviene **non** diventare Avatar e **non** scegliere l'Anima Legata. | 2.2 |
 | ☐ | Digita `[guida` e `[principiante` per conoscere la guida in gioco e quanto dura la tua protezione. | 3 |
+| ☐ | Segui il **percorso del nuovo arrivato**: appena arrivi a Britain compare l'elenco delle tre tappe (banca, maestro, guaritore), ognuna con 50 monete d'oro; completate tutte, ricevi 300 monete e 30 minuti di ispirazione. `[percorso` mostra le tappe e la direzione del banchiere, del maestro e del guaritore più vicini. | 2.3 |
 | ☐ | Trova la banca e deposita l'oro (di' "banca"). | 2.3 |
 | ☐ | Attiva un **libro di studio** dello zaino: studierai mentre sei disconnesso. | 2.3 |
-| ☐ | Compra dai maestri PNG le abilità del tuo percorso (vedi più avanti), fino a 30–50 punti. Di' "addestra" o "insegna" a un mercante del mestiere giusto. | 2.3, 5 |
+| ☐ | Compra dai maestri PNG le abilità del tuo percorso (vedi più avanti), fino a 30–50 punti. Di' "addestra" o "insegna" a un mercante del mestiere giusto. Se incontri il **ritratto di un veterano** (il clone di un giocatore esperto che è fuori gioco), può insegnarti fino a 80 punti le abilità che padroneggia: si presenta da solo quando ti avvicini. | 2.3, 5 |
 | ☐ | Fai la spesa: bende, 5–10 pozioni di Cura e di Purificazione, un'armatura di cuoio, un'arma, cibo e acqua. | 2.3 |
 | ☐ | Accendi un fuoco da campo (pugnale su un albero, poi doppio clic sui legnetti): fa crescere le caratteristiche. | 2.3, 4 |
 | ☐ | Prima uscita: allenati fuori città su conigli, cervi e lupi, poi torna a curarti e a vendere. | 2.3 |
@@ -73,7 +74,7 @@ Ultima Adventures è un mondo grande, libero e a volte spietato: non ci sono liv
 | Oro in banca | 20.000+ monete |
 | Equipaggiamento | armatura migliore (metallo o cuoio rinforzato), un'arma magica, un libro delle rune |
 
-> **Attenzione:** la protezione termina alla **prima** delle due soglie, 20 ore di gioco o 300 punti abilità, e i punti **comprati dai maestri contano**: un personaggio parte con circa 100 punti e comprando tre abilità arriva verso i 240, quindi chi compra e allena molto la perde in poche ore. Il gioco ti avvisa quando mancano 50 e 10 punti (o 2 ore e mezz'ora). Controlla con `[principiante`.
+> **Attenzione:** la protezione termina alla **prima** delle due soglie, 20 ore di gioco o 300 punti abilità. I punti **comprati dai maestri non contano**: puoi comprare le abilità del tuo percorso senza accorciare la protezione. Contano invece quelli che guadagni allenandoti e con i libri di studio. Il gioco ti avvisa quando mancano 50 e 10 punti (o 2 ore e mezz'ora). Controlla con `[principiante`.
 
 ---
 

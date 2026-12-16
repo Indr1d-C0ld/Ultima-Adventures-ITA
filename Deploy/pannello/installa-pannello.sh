@@ -53,11 +53,19 @@ tar -cf - -C "$TMP/script" Scripts | tar -xf - -C "$SRV" --no-same-owner --no-sa
 chown -R $UTENTE:$UTENTE "$SRV/Scripts"
 find "$SRV/Scripts" -type f -name '*.cs' -exec chmod 644 {} +
 if [ -d "$TMP/dati" ]; then
-  echo "== Dati del gioco (parole chiave italiane dei dialoghi)"
-  ( cd "$TMP/dati" && find . -type f -print0 ) | while IFS= read -r -d '' f; do
+  echo "== Dati del gioco (parole chiave italiane dei dialoghi, guida in gioco)"
+  ( cd "$TMP/dati" && find Data -type f -print0 ) | while IFS= read -r -d '' f; do
+    if [[ "$f" == Data/Guida/* ]] && [ -f "$SRV/$f" ] && ! cmp -s "$TMP/dati/$f" "$SRV/$f"; then
+      # modificata dal pannello? si aggiorna solo se è una versione già pubblicata
+      if ! grep -q "^$(md5sum < "$SRV/$f" | cut -d' ' -f1)  $f\$" "$TMP/dati/guida-versioni.md5"; then
+        echo "   $f modificata dal pannello: lasciata com'è"
+        continue
+      fi
+    fi
     install -D -o $UTENTE -g $UTENTE -m 644 "$TMP/dati/$f" "$SRV/$f"
   done
 fi
+
 
 echo "== Correzioni ai testi (idempotenti: le modifiche fatte dal pannello restano)"
 INFO="$SRV/Info"

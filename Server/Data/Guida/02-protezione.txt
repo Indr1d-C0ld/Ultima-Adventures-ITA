@@ -7,4 +7,4 @@ Finché sei un principiante:
 • fame e sete calano a metà velocità;
 • la resurrezione immediata (la finestra che compare da spirito) torna disponibile dopo 10 minuti invece di 60.
 
-La protezione termina dopo <B>20 ore di gioco</B> o al raggiungimento di <B>300 punti abilità totali</B>, alla prima soglia raggiunta. Digita <B>[principiante</B> per vedere quanto manca o per rinunciarvi.
+La protezione termina dopo <B>20 ore di gioco</B> o al raggiungimento di <B>300 punti abilità totali</B>, alla prima soglia raggiunta. I punti comprati dai maestri <B>non contano</B>. Il gioco ti avvisa quando la fine si avvicina. Digita <B>[principiante</B> per vedere quanto manca o per rinunciarvi.

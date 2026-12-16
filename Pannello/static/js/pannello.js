@@ -1191,7 +1191,7 @@ const IMP = {
   TownHousesDecay: ["case", "Decadimento delle case di città", ""],
   AllowFreePVPlacement: ["case", "Mercanti dei giocatori ovunque", "I mercanti dei giocatori si possono piazzare ovunque, tranne in città e sotterranei."],
   buysellcontext: ["case", "Menu Compra/Vendi sui mercanti", "Voci Compra e Vendi nel menu contestuale dei mercanti."],
-  PrigioneMappa: ["moderazione", "Terra della prigione", "Numero della mappa dove si trova la cella (3 = Serpent Island, dove c'è Peter's Prison).", 1],
+  PrigioneMappa: ["moderazione", "Terra della prigione", "Numero della mappa dove si trova la cella (3 = Serpent Island). Di base la cella è una copia isolata del carcere di Peter, a est: non usare il carcere di Peter vero (1946,1310), dove si svolge l'introduzione dei personaggi nuovi.", 1],
   PrigioneX: ["moderazione", "Cella: X", "Dove compare chi viene messo in prigione."],
   PrigioneY: ["moderazione", "Cella: Y", ""],
   PrigioneAreaX: ["moderazione", "Area della prigione: angolo X", "Rettangolo in cui valgono le regole della prigione (niente magia, combattimento o fuga).", 1],

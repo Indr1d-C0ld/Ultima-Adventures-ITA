@@ -7662,6 +7662,7 @@ namespace Server.Mobiles
 
 			if ( doTeach )
 			{
+				int totalePrima = m.Skills.Total;   // per la protezione del principiante: i punti comprati non contano
 				int need = pointsToLearn - freePoints;
 
 				for ( int i = 0; need > 0 && i < m.Skills.Length; ++i )
@@ -7688,9 +7689,13 @@ namespace Server.Mobiles
 					return TeachResult.NotEnoughFreePoints;
 
 				theirSkill.BaseFixedPoint = baseToSet;
+
+				if ( m is PlayerMobile && m.Skills.Total > totalePrima )
+					((PlayerMobile)m).PuntiComprati += m.Skills.Total - totalePrima;
 			}
 
 			return TeachResult.Success;
+
 		}
 
 		public virtual bool CheckTeachingMatch( Mobile m )
@@ -7716,6 +7721,8 @@ namespace Server.Mobiles
 
 		public virtual bool Teach( SkillName skill, Mobile m, int maxPointsToLearn, bool doTeach )
 		{
+			Server.Misc.PercorsoGuidato.Segna( m, Server.Misc.PercorsoGuidato.Maestro );   // tappa del percorso del nuovo arrivato
+
 
 
 

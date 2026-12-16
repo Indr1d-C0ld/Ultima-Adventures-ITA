@@ -79,8 +79,27 @@ namespace Server.Misc
 			m_Nomi.Sort( delegate( KeyValuePair<string, SkillName> a, KeyValuePair<string, SkillName> b ) { return b.Key.Length.CompareTo( a.Key.Length ); } );
 		}
 
+		private static readonly Dictionary<SkillName, string> m_Nome = new Dictionary<SkillName, string>();
+
+		/// <summary>Il nome italiano dell'abilità come nel client e nel manuale (es. «Addomesticare Animali»).</summary>
+		public static string NomeItaliano( SkillName s )
+		{
+			string n;
+			return m_Nome.TryGetValue( s, out n ) ? n : s.ToString();
+		}
+
 		private static void Aggiungi( SkillName s, params string[] nomi )
 		{
+			if ( !m_Nome.ContainsKey( s ) && nomi.Length > 0 )
+			{
+				string n = nomi[0];
+				string[] parole = n.Split( ' ' );
+				for ( int i = 0; i < parole.Length; i++ )
+					if ( parole[i].Length > 0 && ( i == 0 || ( parole[i] != "con" && parole[i] != "gli" && parole[i] != "le" && parole[i] != "e" ) ) )
+						parole[i] = char.ToUpper( parole[i][0] ) + parole[i].Substring( 1 );
+				m_Nome[s] = String.Join( " ", parole ).Replace( "Tiro con L'arco", "Tiro con l'Arco" ).Replace( "Furtivita", "Furtività" );
+			}
+
 			foreach ( string n in nomi )
 				m_Nomi.Add( new KeyValuePair<string, SkillName>( n, s ) );
 		}

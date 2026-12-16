@@ -3,7 +3,7 @@ Crescere più in fretta
 
 <B>Varia.</B> Se negli ultimi 30 minuti hai usato almeno 4 abilità diverse impari il 25% più in fretta: l'avventura vera rende più della ripetizione.
 
-<B>Fatti insegnare.</B> I maestri PNG ti portano a pagamento fino a 50 punti in un'abilità: di' "addestra" per l'elenco, oppure "addestra" e il nome dell'abilità (per esempio "addestra magia") per il prezzo.
+<B>Fatti insegnare.</B> I maestri PNG ti portano a pagamento fino a 50 punti in un'abilità: di' "addestra" per l'elenco, oppure "addestra" e il nome dell'abilità (per esempio "addestra magia") per il prezzo. I punti comprati non accorciano la protezione del principiante. I <B>veterani</B> (i ritratti dei giocatori esperti fuori gioco) insegnano fino a 80 punti: si presentano da soli quando passi loro accanto.
 
 <B>Mangia.</B> Un personaggio sazio impara di più; uno affamato impara di meno.
 

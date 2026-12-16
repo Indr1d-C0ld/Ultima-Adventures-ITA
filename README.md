@@ -17,15 +17,20 @@
 <p align="center">
   <a href="https://github.com/Indr1d-C0ld/Ultima-Adventures-ITA/releases/latest"><b>⬇ Scarica il client (Windows e Linux)</b></a> ·
   <a href="https://timrouter.dns.army/ultima-adventures/manuale/"><b>📖 Manuale online</b></a> ·
+  <a href="https://t.me/ultima_adventures_ita"><b>📣 Canale Telegram</b></a> ·
   server pubblico <code>timrouter.dns.army:2593</code>, acceso 24 ore su 24
 </p>
 
-**Ultima Adventures** è uno shard di Ultima Online ricchissimo: tredici terre, oltre ottanta dungeon, classi speciali (Cavaliere della Morte, Sant'Uomo, Giullare, Jedi, Syth…), centinaia di manufatti e una lunga storia ambientata nel mondo di Sosaria. Questa è una sua **versione personalizzata**, che porta quattro novità:
+**Ultima Adventures** è uno shard di Ultima Online ricchissimo: tredici terre, oltre ottanta dungeon, classi speciali (Cavaliere della Morte, Sant'Uomo, Giullare, Jedi, Syth…), centinaia di manufatti e una lunga storia ambientata nel mondo di Sosaria. Questa è una sua **versione personalizzata**, che porta sei novità:
 
 - è **interamente tradotta in italiano**, dal client ai libri del gioco;
 - è **più accogliente per chi inizia**, senza perdere la sua anima di gioco di ruolo duro e persistente;
 - è **pronta per un server personale su Linux**, con pacchetti di installazione per il server e per il client;
-- ha un **pannello di amministrazione web**: tiene acceso il server 24 ore su 24 e da un browser si gestiscono mappa del mondo, giocatori, moderazione, impostazioni, statistiche e backup.
+- ha un **pannello di amministrazione web**: tiene acceso il server 24 ore su 24 e da un browser si gestiscono mappa del mondo, giocatori, moderazione, impostazioni, statistiche e backup;
+- è **sicura e affidabile**: un audit completo (dicembre 2026) ha chiuso gli accessi remoti superflui, garantito un solo processo di gioco, backup coerenti e limiti alle impostazioni;
+- **racconta le sue storie**: cronaca dei banditori in italiano, canale Telegram [@ultima_adventures_ita](https://t.me/ultima_adventures_ita) con le imprese, bollettino settimanale dell'Equilibrio, serate a tema.
+
+Le modifiche, con data e commit, sono nel **[registro delle modifiche](CHANGELOG.md)**.
 
 ---
 
@@ -35,10 +40,13 @@
 - [Novità](#novità)
   - [Traduzione italiana](#traduzione-italiana)
   - [Protezione del principiante](#protezione-del-principiante)
+  - [La prima ora](#la-prima-ora)
+  - [Un mondo che si racconta](#un-mondo-che-si-racconta)
   - [Progressione meno ripetitiva](#progressione-meno-ripetitiva)
   - [Altre modifiche al gameplay](#altre-modifiche-al-gameplay)
   - [Guida in gioco e manuale](#guida-in-gioco-e-manuale)
   - [Correzioni di bug](#correzioni-di-bug)
+- [Sicurezza e affidabilità](#sicurezza-e-affidabilità)
 - [Pannello di amministrazione](#pannello-di-amministrazione)
   - [Cosa fa](#cosa-fa)
   - [La prigione](#la-prigione)
@@ -48,6 +56,7 @@
 - [Struttura del repository](#struttura-del-repository)
 - [Come funziona la traduzione](#come-funziona-la-traduzione)
 - [Crediti e licenza](#crediti-e-licenza)
+- [Registro delle modifiche](CHANGELOG.md)
 
 ---
 
@@ -183,7 +192,32 @@ I punti comprati dai maestri non contano per la soglia dei 300, e il gioco avvis
 - I gioielli nanici consumavano lingotti di mithril.
 - Gli strumenti musicali non diventavano mai ammazza-creature.
 
+**Dall'audit di dicembre 2026**
+- Un ritardo negativo dei guadagni di caratteristica (con il filatterio) faceva cadere il server.
+- Alcuni valori delle impostazioni bloccavano o facevano cadere il server: `StatBonusCap` da 1 a 9 (ciclo infinito), `SpellDamage` da 0 a 2 e `HomeDecay` 0 (divisione per zero), `PrigioneMappa` fuori dalle mappe.
+- Le parole chiave italiane dei dialoghi scattavano dentro altre parole (`*oro*` in «lavoro», `*api*` in «capire»).
+- `[DominateCreature`, citato dal libro e dal manuale, non era registrato.
+- L'elenco a voce dei maestri usava regole vecchie (soglia 60, massimo 42) diverse da quelle vere (40 e 50).
+- La console del server restava «bloccata» dopo il comando `pages`.
+
 </details>
+
+---
+
+## Sicurezza e affidabilità
+
+Un audit completo del 15 dicembre 2026 (codice del gioco, pannello, installazione, documenti) ha portato a queste garanzie:
+
+| Tema | Cosa fa ora l'edizione |
+|---|---|
+| **Accessi remoti** | Chiusi l'amministrazione remota di RunUO (pacchetto `0xF1` sulla porta di gioco, con tentativi illimitati) e il server di UO Architect (porta 2594). Il pannello e la sua API interna ascoltano solo su `127.0.0.1`. |
+| **Un solo processo di gioco** | Avvio, arresto e riavvio del pannello passano da un unico lock. Il gioco parte con `UA_PANNELLO=1`: un riavvio chiesto dall'interno (menu admin, `[restart`, console) non lancia una seconda copia, ma lo segnala al pannello, che lo riavvia (`PannelloSupervisione.cs`). Lo spegnimento passa dall'API interna, non dalla console. |
+| **Console** | Il pannello e la FIFO di `ultima-console` rifiutano gli a capo, `shutdown`, `restart` e `pages`: si spegne solo dai pulsanti, che salvano il mondo. |
+| **Accesso al pannello** | La sessione decade se l'account viene bloccato, declassato o cambia password; un amministratore non può agire su account di grado pari o superiore né assegnare un grado più alto del suo (controllo nel pannello e nel gioco). Le azioni scadute non vengono più eseguite in ritardo. |
+| **Impostazioni** | Ogni valore numerico ha un minimo e un massimo (catalogo `Pannello/impostazioni-meta.json` e tabella `m_Limiti` in `PannelloConfig.cs`): fuori intervallo il gioco usa il limite più vicino. Quelle che valgono solo al riavvio sono segnate. |
+| **Backup** | Coerenti: durante la copia i salvataggi automatici sono sospesi e si controlla che `Saves` non cambi; l'archivio si scrive come `.parziale`, si verifica e poi si rinomina; rotazione separata per tipo (pannello, manuali, notturni: 14). Il backup notturno lo fa il pannello (`python3 -m pannello.backup_notturno`); il ripristino estrae in una cartella temporanea e scambia le cartelle solo alla fine. Le copie automatiche del gioco durano 12 ore invece di 3 giorni (28 GB). |
+| **Permessi** | `UMask=0027` per pannello e backup: salvataggi, impronte delle password e backup non sono leggibili dagli altri utenti della macchina. |
+| **Vulnerabilità** | Si segnalano in privato dalla scheda **Security** del repository (vedi [`SECURITY.md`](SECURITY.md)). |
 
 ---
 
@@ -201,28 +235,32 @@ Una dashboard web per gestire il server senza passare dalla console. Il server d
 |:---:|:---:|
 | <img src="docs/immagini/13-pannello-panoramica.jpg" width="400"><br>**Panoramica: accensione, equilibrio, risorse** | <img src="docs/immagini/12-pannello-segnaposti.jpg" width="400"><br>**Segnaposti annotabili sulla mappa** |
 | <img src="docs/immagini/14-pannello-mondo.jpg" width="400"><br>**Stato del mondo** | <img src="docs/immagini/15-pannello-impostazioni.jpg" width="400"><br>**Impostazioni di gioco dal browser** |
+| <img src="docs/immagini/17-pannello-serata.jpg" width="400"><br>**Una serata a tema in corso** | <img src="docs/immagini/18-pannello-bollettino.jpg" width="400"><br>**Il bollettino dell'Equilibrio** |
+| <img src="docs/immagini/19-pannello-storico.jpg" width="400"><br>**Scheda del personaggio con lo storico di moderazione** | <img src="docs/immagini/20-pannello-banca.jpg" width="400"><br>**Il contenuto di una banca** |
 
 ### Cosa fa
 
 | Sezione | Funzioni |
 |---|---|
-| **Panoramica** | Stato e tempo di attività, accensione, spegnimento e riavvio con preavviso ai giocatori (da 1 a 15 minuti), salvataggio del mondo, annunci, equilibrio fra Ordine e Caos con i due campioni, risorse della macchina. |
+| **Panoramica** | Stato e tempo di attività, accensione, spegnimento e riavvio con preavviso ai giocatori (da 1 a 15 minuti, **annullabile**), salvataggio del mondo, annunci, serate a tema, equilibrio fra Ordine e Caos con i due campioni, risorse della macchina. Dopo un crash mostra il riavvio automatico in arrivo, con «Lascia spento». |
 | **Mappa del mondo** | Le 10 terre del server in tasselli a più livelli di zoom, fino a 1 pixel per casella e oltre, con il **rilievo ombreggiato**. Trascinamento, rotella e pizzico; nomi dei luoghi, case e barche, griglia delle coordinate, ricerca di luoghi, giocatori e segnaposti. I giocatori compaiono in tempo reale, colorati per stato; i personaggi dell'amministratore collegato sono evidenziati. |
 | **Segnaposti** | 10 tipi (evento, pericolo, tesoro, dungeon, città, portale, missione, problema, nota, punto di interesse), con titolo, nota e un'area circolare facoltativa. Condivisi fra gli amministratori, filtrabili per tipo, spostabili con un clic. |
 | **Menu della mappa** | Con il tasto destro (o una pressione lunga): aggiungi un segnaposto, porta qui il tuo personaggio, teletrasporta qui un giocatore o tutti, copia le coordinate. |
 | **Giocatori** | Elenco in tempo reale, ordinabile e filtrabile; scheda completa con salute, abilità, equipaggiamento e oro; **selezione multipla** con azioni di gruppo. |
 | **Azioni sui personaggi** | Messaggio privato, teletrasporto (a un luogo, a coordinate o con un clic sulla mappa, anche per chi è disconnesso), «vai da lui» e «richiamalo da me», cura, resurrezione, congelamento, espulsione, ispirazione, oro in banca, protezione del principiante. |
-| **Moderazione** | Richieste di aiuto dei giocatori con risposta, annunci colorati, sorveglianza (criminali, assassini, più personaggi dallo stesso IP), **prigione**, account bloccati. |
+| **Moderazione** | Richieste di aiuto dei giocatori con risposta (identificate dal personaggio e dall'ora d'invio), annunci colorati, sorveglianza (criminali, assassini, più personaggi dallo stesso IP), **prigione**, account bloccati, account dallo stesso indirizzo. |
 | **Account** | Elenco con filtri, livello di accesso, blocco, cambio password, eliminazione. A server spento resta consultabile, letto dal file degli account. |
 | **Storico di moderazione** | Nella scheda di ogni account e personaggio: le azioni fatte dal pannello (prigione, blocchi, livelli, messaggi, oro...) con chi le ha fatte, e le **note di moderazione** dello staff. |
 | **Indirizzi IP** | Nella scheda dell'account gli indirizzi da cui ha fatto accesso e gli altri account che li hanno usati; in Moderazione gli indirizzi condivisi da più account, con quelli bloccati in evidenza (per riconoscere chi aggira un blocco). Dai salvataggi del gioco, anche a server spento. |
 | **Zaino e banca** | Dalla scheda del personaggio: il contenuto dello zaino e della cassetta in banca, con i contenitori annidati e il saldo (sola lettura). |
 | **Link alla mappa** | «Link alla posizione» nella scheda del personaggio e «Copia il link a questo punto» nel menu della mappa: un indirizzo `…/ultima-admin/#mappa/<terra>/<x>/<y>` che apre il pannello centrato lì. |
 | **Stato del mondo e statistiche** | Popolazione per terra, creature più numerose, case, barche, gilde; storico di giocatori, memoria, CPU, cicli al secondo ed equilibrio (da 6 ore a 1 anno), orari di gioco, giocatori più presenti, avvii e crash. |
-| **Impostazioni di gioco** | Le 134 regole di `MyServerSettings` modificabili dal browser, raggruppate e descritte in italiano, applicate senza ricompilare. |
+| **Impostazioni di gioco** | Le 131 regole di `MyServerSettings` modificabili dal browser, raggruppate e descritte in italiano, applicate senza ricompilare, con **minimi e massimi** e il segno «al riavvio» per quelle lette solo all'avvio. |
 | **Testi e guida** | Messaggio del giorno, regole, pagine della guida in gioco; il **bollettino dell'Equilibrio**, scritto da solo ogni lunedì in cima al messaggio del giorno (o pubblicato a mano). |
 | **Serate a tema** | Dalla Panoramica: per alcune ore chi è in gioco o entra riceve una volta ispirazione e un assegno d'oro, con un annuncio a tema (caccia, Gauntlet, fortuna, pesca o libero); si può terminare prima. |
-| **Console, backup, registro** | Console dal vivo con invio di comandi; backup creati, scaricati e ripristinati; registro di ogni azione degli amministratori. |
+| **Console, backup, registro** | Console dal vivo con invio di comandi (filtrati); backup coerenti creati, scaricati e ripristinati; registro di ogni azione degli amministratori. |
+| **Telefono** | L'interfaccia funziona anche su telefono: menu laterale a scomparsa, mappa con pizzico e tocchi, finestre che scorrono. |
+| **Stato per il bot** | `/api/locale/stato` e `/api/locale/cronaca` rispondono solo in locale (e Apache li nega): il bot Telegram di Balthasar ne ricava `/ultima`, gli avvisi (crash del gioco, richieste di aiuto, backup notturno mancante) e le pubblicazioni nel canale. |
 
 ### La prigione
 
@@ -239,17 +277,21 @@ La prigione vale per l'**account**: il personaggio indicato finisce nella cella 
 browser ──HTTPS──▶ Apache /ultima-admin/ ──▶ pannello (Python, 127.0.0.1:8095)   ← servizio systemd
                                                 │ avvia e ferma il gioco come processo figlio
                                                 ▼
-                                      mono AdventuresServer.exe
+                                      mono AdventuresServer.exe  (UA_PANNELLO=1)
                                       ├── API interna 127.0.0.1:2595 (PannelloApi.cs, con gettone)
                                       └── porta di gioco 2593 ◀── client TazUO
+
+bot Telegram (stessa macchina) ──▶ 127.0.0.1:8095/api/locale/{stato,cronaca} ──▶ canale @ultima_adventures_ita
 ```
 
 - **Accesso.** Si entra con un account del gioco di livello Administrator o superiore. La password si verifica contro l'impronta salvata in `accounts.xml` e non viene mai conservata; la sessione è un cookie `HttpOnly` e `SameSite=Strict`; dopo 5 tentativi falliti l'indirizzo attende 10 minuti; le richieste che modificano qualcosa accettano solo JSON.
 - **Sempre acceso, o a richiesta.** Il servizio è il pannello; il gioco è un suo processo figlio e parte con lui (`"avvio_automatico": true`, il predefinito). Con `false` si accende solo dal pannello, e un riavvio del pannello lo riaccende solo se era acceso. Lo spegnimento salva il mondo; dopo un crash il gioco riparte da solo (al massimo 3 volte in 10 minuti).
-- **Thread del gioco.** RunUO non è thread-safe: l'API interna mette le richieste in coda e le esegue sul thread principale del server.
+- **Thread del gioco.** RunUO non è thread-safe: l'API interna mette le richieste in coda e le esegue sul thread principale del server. Una richiesta che non parte entro 15 secondi viene annullata, non eseguita più tardi.
+- **Supervisione.** Il gioco scrive `[pannello-uscita] arresto` o `[pannello-uscita] riavvio` prima di uscire: il pannello distingue così uno spegnimento voluto, un riavvio chiesto dall'interno e un crash.
 - **Impostazioni.** `PannelloConfig` legge `Data/pannello-impostazioni.cfg`; i metodi di `MyServerSettings` ne prendono i valori, con il valore del codice come predefinito.
 - **Mappa.** I tasselli si generano dai file `map*.mul` e `statics*.mul`, con i colori di `radarcol.mul` e l'ombreggiatura calcolata dalle altezze (`Pannello/strumenti/genera_mappe.py`).
 - **Pagine di stato.** `/api/pubblico` (stato e giocatori online, in JSON) e `/api/sonda` (200 se il gioco è acceso, 503 se è spento) servono alle pagine esterne, senza accesso.
+- **Cronaca e bollettino.** Il gioco tiene le ultime 200 imprese in memoria (`PannelloCronaca.cs`); il pannello scrive ogni lunedì `Info/Bollettino.txt`, che il gioco mette in cima al messaggio del giorno.
 
 ---
 
@@ -279,6 +321,8 @@ sudo systemctl stop ultima-adventures       # salva e spegne
 
 Ricorda di aprire e inoltrare sul router la porta **TCP 2593**.
 
+Questo è il primo passo. Con il **pannello di amministrazione** (consigliato, vedi sotto) il servizio `ultima-adventures` viene sostituito da `ultima-pannello`, che avvia e sorveglia il gioco; i comandi diventano `journalctl -u ultima-pannello -f` e i pulsanti del pannello.
+
 ### Pannello di amministrazione
 
 I file sono in [`Deploy/pannello/`](Deploy/pannello/). Sul computer dove hai il repository e i dati del server:
@@ -297,8 +341,12 @@ sudo ./installa-pannello.sh pannello.tar.gz nome.dyndns.esempio
 Lo script:
 - installa `python3-aiohttp` e `python3-psutil`;
 - salva il mondo, ferma il servizio `ultima-adventures` e lo toglie da systemd: **da qui in poi il gioco è un processo del pannello**, che lo avvia con sé e lo riavvia dopo un crash;
-- copia gli script del server (API interna, impostazioni regolabili, prigione) e fa un backup dei salvataggi;
-- installa il servizio `ultima-pannello` e la configurazione di Apache per `https://<indirizzo>/ultima-admin/`.
+- fa un backup dei salvataggi e degli script attuali, poi copia **tutti gli script del gioco** dal repository e i dati aggiornati (parole chiave dei dialoghi; le pagine della guida solo se non sono state modificate dal pannello);
+- applica le correzioni ai testi (idempotenti) e, una volta sola, azzera la cronaca dei banditori ereditata dallo shard originale;
+- installa il backup notturno coerente (`backup-salvataggi.sh`, `ultima-backup.service`) e restringe i permessi di salvataggi e backup;
+- installa il servizio `ultima-pannello` (con `UMask=0027`) e la configurazione di Apache per `https://<indirizzo>/ultima-admin/`.
+
+Lo script si rilancia per ogni aggiornamento: salva il mondo, aggiorna e riaccende il gioco (la prima compilazione degli script richiede 1–2 minuti). Dopo un aggiornamento conviene ricaricare il pannello nel browser con **Ctrl+Shift+R**.
 
 ```bash
 journalctl -u ultima-pannello -f     # pannello e console del gioco in tempo reale
@@ -323,9 +371,10 @@ Il manuale diventa leggibile su `https://<sito>/ultima-adventures/manuale/`, con
 ### Client (Windows 10/11 e Debian, 64 bit)
 
 Il client consigliato è **[TazUO](https://github.com/PlayTazUO/TazUO)**, che ha build native per Windows e Linux. In [`Deploy/client/`](Deploy/client/LEGGIMI.txt) trovi:
-- tre profili di collegamento: questo PC, rete locale e Internet;
-- gli script di avvio, `Gioca - ….bat` su Windows e `gioca.sh` su Linux;
-- `installa-collegamenti.sh` per aggiungere le voci al menu delle applicazioni su Linux.
+- il profilo di collegamento Internet (`Profili/internet.json`);
+- gli script di avvio, `Gioca - Internet.bat` su Windows e `gioca.sh` su Linux;
+- `installa-collegamenti.sh` per aggiungere la voce al menu delle applicazioni su Linux;
+- in [`server-in-casa/`](Deploy/client/server-in-casa/LEGGIMI.txt), i profili per chi ospita il server nella propria rete o sullo stesso PC (non sono nella release pubblica).
 
 Il repository contiene solo profili e script: il **client completo**, con TazUO, i dati del gioco tradotti (`Cliloc.ita`, `skills.mul`) e il manuale, pesa circa 1,7 GB e si scarica dalle **[Releases](https://github.com/Indr1d-C0ld/Ultima-Adventures-ITA/releases/latest)**: `UltimaAdventures-ITA-Windows.zip` per Windows, `UltimaAdventures-ITA-Linux.tar.gz` per Linux. È già configurato per il server pubblico `timrouter.dns.army`, porta 2593; per un altro server basta cambiare l'indirizzo in `Profili/*.json`.
 
@@ -344,7 +393,12 @@ Il repository contiene solo profili e script: il **client completo**, con TazUO,
 | Primo amministratore | `Server/Data/primo-owner.txt` (nome dell'account) |
 | Impostazioni modificate dal pannello | `Server/Data/pannello-impostazioni.cfg` (lo scrive il pannello; le chiavi assenti usano il valore del codice) |
 | Pannello: porte, percorsi, backup, avvio e riavvio automatico | `config.json` del pannello (vedi [`Pannello/config.example.json`](Pannello/config.example.json)) |
-| Cella e area della prigione | Impostazioni del pannello, gruppo «Moderazione e prigione» |
+| Cella e area della prigione | Impostazioni del pannello, gruppo «Moderazione e prigione» (di base Serpent Island, 2285,1321, 24×22) |
+| Minimi e massimi delle impostazioni | `Pannello/impostazioni-meta.json` (pannello) e `m_Limiti` in `Server/Scripts/Server Functions/Pannello/PannelloConfig.cs` (gioco): vanno tenuti allineati |
+| Backup da tenere | `config.json` del pannello: `backup_da_tenere` (per tipo, predefinito 20) e `backup_notturni_da_tenere` (predefinito 14) |
+| Copie automatiche del gioco | `BackupRetentionDays` in `Server/Scripts/Server Functions/Misc/AutoSave.cs` (12 ore) |
+| Canale Telegram della cronaca | `ULTIMA_CANALE` nel `.env` del bot di amministrazione di Balthasar (repository separato) |
+| Bollettino dell'Equilibrio | scritto dal pannello in `Server/Info/Bollettino.txt` ogni lunedì alle 6, o con «Pubblica ora» in Testi e guida |
 
 ---
 
@@ -356,9 +410,12 @@ Server/
   Scripts/                script di gioco (meccaniche, PNG, oggetti...)
   Data/Localization/it/   traduzioni: interfaccia, dialoghi, libri, parole chiave
   Data/Guida/             argomenti della guida in gioco
-  Scripts/Server Functions/Pannello/   API interna, impostazioni regolabili e prigione
+  Scripts/Server Functions/Pannello/   API interna, supervisione, impostazioni con limiti, prigione, cronaca, serate
+  Scripts/Server Functions/Beginner/   protezione del principiante, percorso del nuovo arrivato, progressione
+  Scripts/Server Functions/Logging/    cronaca dei banditori (CronacaItaliana.cs)
+  Info/                   messaggio del giorno, regole, cronaca, bollettino
 Pannello/
-  pannello/               applicazione web (Python, aiohttp)
+  pannello/               applicazione web (Python, aiohttp) e backup notturno (backup_notturno.py)
   static/                 interfaccia (HTML, CSS, JavaScript: mappa e grafici su canvas)
   strumenti/              generatore dei tasselli della mappa, catalogo delle impostazioni
 Documentazione/           manuale (Markdown, HTML e PDF)
@@ -366,8 +423,11 @@ Deploy/
   server-debian/          installazione del server come servizio systemd
   pannello/               pacchetto e installazione del pannello (systemd, Apache)
   manuale/                pubblicazione del manuale sul web
-  client/                 profili e script di avvio del client TazUO
+  client/                 profilo Internet e script di avvio del client TazUO; server-in-casa/ per LAN e stesso PC
 docs/immagini/            screenshot
+.github/                  modelli di issue e di pull request
+CHANGELOG.md              registro delle modifiche
+CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, LICENSE (GPL-3.0)
 ```
 
 ---

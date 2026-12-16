@@ -8,6 +8,7 @@
   "fifo": "/opt/ultima-adventures/console.fifo",
   "backup_dir": "/var/backups/ultima-adventures",
   "backup_da_tenere": 20,
+  "backup_notturni_da_tenere": 14,
   "campionamento_s": 60,
   "stop_timeout_s": 150,
   "avvio_automatico": true,
